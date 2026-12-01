@@ -23,7 +23,7 @@ pub let player_a : String = "player-a"
 ///|
 /// Player A: HP=10, MP=100
 pub fn lethal_race_world() -> World {
-  World::new([(player_a, { hp: 10, max_hp: 10, mp: 100 })])
+  World::new([(player_a, { hp: 10, max_hp: 10, mp: 100, })])
 }
 
 ///|
@@ -41,7 +41,7 @@ pub fn game_protocol(
   finalizer : &@prdt.Finalizer,
   hashing : @prdt.Hashing,
   initial_world? : World,
-  genesis_tick? : Int = 0,
+  genesis_tick~ : Int32 = 0,
 ) -> GameProtocol {
   let world = match initial_world {
     Some(world) => world

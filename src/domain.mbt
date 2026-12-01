@@ -10,10 +10,11 @@
 /// immediately before the command in the finalized order, which is why
 /// non-monotonic predicates such as `hp > 0` are safe here and unsafe as
 /// proposal-time PRDT preconditions.
+#derive(Eq, Debug)
 pub(all) enum Validation[E, R] {
   Accept(E)
   Reject(R)
-} derive(Eq, Debug)
+}
 
 ///|
 pub(all) struct Domain[S, C, E, R] {
@@ -24,13 +25,15 @@ pub(all) struct Domain[S, C, E, R] {
 
 ///|
 /// Immutable once produced by batch resolution.
+#derive(Eq, Debug, ToJson(style="legacy"), FromJson(style="legacy"))
 pub(all) enum Verdict[E, R] {
   Accepted(event~ : E)
   Rejected(reason~ : R)
-} derive(Eq, Debug, ToJson(style="legacy"), FromJson(style="legacy"))
+}
 
 ///|
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct ResolvedCommand[C, E, R] {
   envelope : Envelope[C]
   verdict : Verdict[E, R]
-} derive(Eq, Debug, ToJson, FromJson)
+}

@@ -16,7 +16,7 @@ pub struct InMemoryCheckpointStore {
 
 ///|
 pub fn InMemoryCheckpointStore::new() -> InMemoryCheckpointStore {
-  { snapshot: None }
+  { snapshot: None, }
 }
 
 ///|

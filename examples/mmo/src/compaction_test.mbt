@@ -8,14 +8,14 @@ fn certify_head(
     auth.decision().head_decision_hash(),
     @prdt.hash_value(s.hashing, auth.domain_state()),
   )
-  auth.merge({ proposals: [], closures: [], base_certificates: [certificate] })
+  auth.merge({ proposals: [], closures: [], base_certificates: [certificate], })
   certificate
 }
 
 ///|
 /// Close `ticks` ticks; the authority certifies every head so any boundary
 /// may become a base.
-fn chain(s : Setup, ticks : Int) -> GameObject raise Error {
+fn chain(s : Setup, ticks : Int32) -> GameObject raise Error {
   let auth = @prdt.ReplicatedDomain::new(s.protocol, "A")
   for tick in 0..<ticks {
     if tick % 2 == 0 {
@@ -95,7 +95,7 @@ test "snapshot round trip preserves a compacted base and refuses a tampered base
     state_fields.get("base").unwrap() is Object(base_fields) else {
     fail("snapshot shape")
   }
-  base_fields["decision_hash"] = "ffff".to_json()
+  base_fields["decision_hash"] = @json.ToJson::to_json("ffff")
   let outcome = try {
     let _ = @prdt.ReplicatedDomain::restore(s.protocol, tampered)
     None
@@ -130,7 +130,7 @@ test "join adopts the later base and rejects a contradicting prefix" {
 
   // A replica whose history diverges from the base is refused.
   let other = setup(
-    initial_world=World::new([(player_a, { hp: 99, max_hp: 99, mp: 1 })]),
+    initial_world=World::new([(player_a, { hp: 99, max_hp: 99, mp: 1, })]),
   )
   let divergent = chain(other, 5)
   let outcome = try {
@@ -172,7 +172,7 @@ test "digest-based delta carries only what the peer is missing, and catchup tran
   assert_eq(fresh.state_hash(), auth.state_hash())
   assert_eq(fresh.domain_state(), auth.domain_state())
   let decoded : @prdt.Catchup[World, GameCommand] = @json.from_json(
-    catchup.to_json(),
+    @json.ToJson::to_json(catchup),
   )
   assert_eq(decoded.base, catchup.base)
   assert_eq(decoded.certificate, catchup.certificate)
@@ -187,7 +187,7 @@ test "a base without a valid certificate is never adopted" {
   let catchup = auth.catchup_since(
     @prdt.ReplicatedDomain::new(s.protocol, "F").digest(),
   )
-  let unsigned = { ..catchup, certificate: None }
+  let unsigned = { ..catchup, certificate: None, }
   let victim = @prdt.ReplicatedDomain::new(s.protocol, "V")
   let outcome = try {
     victim.apply_catchup(unsigned)
@@ -206,7 +206,7 @@ test "a base without a valid certificate is never adopted" {
     @prdt.hash_value(s.hashing, catchup.base.state),
   )
   let outcome2 = try {
-    victim.apply_catchup({ ..catchup, certificate: Some(forged_certificate) })
+    victim.apply_catchup({ ..catchup, certificate: Some(forged_certificate), })
     None
   } catch {
     error => Some(error)
@@ -216,7 +216,7 @@ test "a base without a valid certificate is never adopted" {
   // A certificate whose hashes disagree with the base is refused as well.
   let mismatched = s.authority.certify_base(3, "not-the-head", "not-the-state")
   let outcome3 = try {
-    victim.apply_catchup({ ..catchup, certificate: Some(mismatched) })
+    victim.apply_catchup({ ..catchup, certificate: Some(mismatched), })
     None
   } catch {
     error => Some(error)
@@ -239,7 +239,7 @@ test "compaction without a certified boundary is a no-op, and a conflicting cert
     @prdt.hash_value(s.hashing, auth.domain_state()),
   )
   let outcome = try {
-    auth.merge({ proposals: [], closures: [], base_certificates: [bogus] })
+    auth.merge({ proposals: [], closures: [], base_certificates: [bogus], })
     None
   } catch {
     error => Some(error)
@@ -247,7 +247,7 @@ test "compaction without a certified boundary is a no-op, and a conflicting cert
   assert_eq(outcome, Some(@prdt.ConflictingBase(2)))
   // A future certificate that later turns out wrong blocks compaction loudly.
   let future = s.authority.certify_base(4, "wrong-hash", "wrong-state")
-  auth.merge({ proposals: [], closures: [], base_certificates: [future] })
+  auth.merge({ proposals: [], closures: [], base_certificates: [future], })
   let _ = close_next(auth, s.authority)
   let outcome2 = try {
     auth.compact(retain_ticks=0)

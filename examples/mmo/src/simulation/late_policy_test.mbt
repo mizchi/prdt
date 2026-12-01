@@ -113,7 +113,7 @@ test "MoveToNextTick stops after max_moves and survives a restart" {
 ///|
 fn[S, C, E, R] @runtime.Replica::next_local_sequence_public(
   self : @runtime.Replica[S, C, E, R],
-) -> Int {
+) -> Int32 {
   self.object().next_local_sequence()
 }
 

@@ -1,19 +1,20 @@
 ///|
-/// SHA-256 hasher backed by `mizchi/experimental_crypto/hash`.
-///
-/// The dependency is experimental and unaudited; this package assumes hash
-/// collision resistance and does not prove it.
+/// SHA-256 hasher used for canonical digest bytes.
 pub struct Sha256Hasher {}
 
 ///|
 pub fn Sha256Hasher::new() -> Sha256Hasher {
-  Sha256Hasher::{  }
+  Sha256Hasher::{ }
 }
 
 ///|
 pub impl Hasher for Sha256Hasher with fn hash_bytes(self, value) {
   ignore(self)
-  Digest(bytes_to_lower_hex(@hash.sha256(value)))
+  let digest = @sha256.Digest::new()
+  for byte in value {
+    digest.write(byte)
+  }
+  Digest(digest.check_sum())
 }
 
 ///|
@@ -41,7 +42,7 @@ pub fn bytes_to_lower_hex(bytes : Bytes) -> String {
 }
 
 ///|
-fn hex_nibble(code : UInt16) -> Int? {
+fn hex_nibble(code : UInt16) -> Int32? {
   let value = code.to_int()
   if value >= '0'.to_int() && value <= '9'.to_int() {
     Some(value - '0'.to_int())

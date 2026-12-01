@@ -17,7 +17,7 @@ pub struct Protocol[S, C, E, R] {
   order : CommandOrder[C]
   finalizer : &Finalizer
   hashing : Hashing
-  genesis_tick : Int
+  genesis_tick : Int32
   genesis_hash : String
 }
 
@@ -25,11 +25,12 @@ pub struct Protocol[S, C, E, R] {
 /// Compacted history: the decision hash and domain state at `next_tick - 1`.
 /// The genesis base carries the initial state and the genesis hash. Every
 /// tick below `next_tick` has been finalized and may have been forgotten.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Base[S] {
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state : S
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
 pub struct State[S, C, E, R] {
@@ -38,7 +39,7 @@ pub struct State[S, C, E, R] {
   base_certificate : BaseCertificate?
   /// Certified bases at or above `base.next_tick`, keyed by `next_tick`.
   /// A replica may compact only to a certified boundary.
-  certified_bases : Map[Int, BaseCertificate]
+  certified_bases : Map[Int32, BaseCertificate]
   proposals : ProposalState[C]
   closures : ClosureMap
   committed : CommittedLog[ResolvedBatch[S, C, E, R]]
@@ -47,47 +48,50 @@ pub struct State[S, C, E, R] {
 ///|
 /// What one replica already knows, so a peer can send only the rest.
 /// Ticks below `next_tick` are finalized on the requester and never needed.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct KnowledgeDigest {
   /// Ticks below this were compacted on the requester; it cannot store them.
-  base_next_tick : Int
+  base_next_tick : Int32
   /// Ticks below this are finalized on the requester.
-  next_tick : Int
+  next_tick : Int32
   /// Ids known for ticks at or above `base_next_tick` (late ones included).
   known_ids : Array[String]
   /// Closed ticks at or above `next_tick`.
-  closed_ticks : Array[Int]
+  closed_ticks : Array[Int32]
   /// Certified base ticks at or above `base_next_tick`.
-  certified_ticks : Array[Int]
-} derive(Eq, Debug, ToJson, FromJson)
+  certified_ticks : Array[Int32]
+}
 
 ///|
 /// What replicas exchange. The committed prefix is never transported.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Delta[C] {
   proposals : Array[Envelope[C]]
   closures : Array[ClosureCertificate]
   base_certificates : Array[BaseCertificate]
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
 pub fn[C] Delta::empty() -> Delta[C] {
-  { proposals: [], closures: [], base_certificates: [] }
+  { proposals: [], closures: [], base_certificates: [], }
 }
 
 ///|
 /// Decision order: `DecisionPending <= anything`; a final decision is only
 /// `<=` itself. `DecisionLate` is a protocol-level rejection: the tick closed
 /// without this command. It is final because closure is final.
+#derive(Eq, Debug)
 pub(all) enum CommandDecision[E, R] {
   DecisionPending
-  DecisionAccepted(Int, E)
-  DecisionRejected(Int, R)
-  DecisionLate(Int)
-} derive(Eq, Debug)
+  DecisionAccepted(Int32, E)
+  DecisionRejected(Int32, R)
+  DecisionLate(Int32)
+}
 
 ///|
 pub struct Decision[E, R] {
   commands : Map[String, CommandDecision[E, R]]
-  committed_ticks : Array[Int]
+  committed_ticks : Array[Int32]
   head_decision_hash : String
 }
 
@@ -110,7 +114,7 @@ pub fn[E, R] Decision::command_ids(self : Decision[E, R]) -> Array[String] {
 }
 
 ///|
-pub fn[E, R] Decision::committed_ticks(self : Decision[E, R]) -> Array[Int] {
+pub fn[E, R] Decision::committed_ticks(self : Decision[E, R]) -> Array[Int32] {
   self.committed_ticks.copy()
 }
 
@@ -125,15 +129,15 @@ pub fn[S : ToJson, C, E, R] Protocol::new(
   order : CommandOrder[C],
   finalizer : &Finalizer,
   hashing : Hashing,
-  genesis_tick? : Int = 0,
+  genesis_tick~ : Int32 = 0,
 ) -> Protocol[S, C, E, R] {
   let initial_state_hash = hashing.hash_value((domain.initial_state)())
   let genesis_hash = hashing.hash_json({
     "genesis": "prdt/genesis/v1",
-    "genesis_tick": genesis_tick.to_json(),
-    "initial_state_hash": initial_state_hash.to_json(),
+    "genesis_tick": @json.ToJson::to_json(genesis_tick),
+    "initial_state_hash": @json.ToJson::to_json(initial_state_hash),
   })
-  { domain, order, finalizer, hashing, genesis_tick, genesis_hash }
+  { domain, order, finalizer, hashing, genesis_tick, genesis_hash, }
 }
 
 ///|
@@ -144,7 +148,7 @@ pub fn[S, C, E, R] Protocol::genesis_hash(
 }
 
 ///|
-pub fn[S, C, E, R] Protocol::genesis_tick(self : Protocol[S, C, E, R]) -> Int {
+pub fn[S, C, E, R] Protocol::genesis_tick(self : Protocol[S, C, E, R]) -> Int32 {
   self.genesis_tick
 }
 
@@ -253,7 +257,7 @@ pub fn[S, C, E, R] Protocol::domain_state(
 pub fn[S, C, E, R] Protocol::next_tick(
   self : Protocol[S, C, E, R],
   state : State[S, C, E, R],
-) -> Int {
+) -> Int32 {
   ignore(self)
   state.base.next_tick + state.committed.length()
 }
@@ -336,14 +340,19 @@ fn[S : ToJson, C, E : ToJson, R : ToJson] Protocol::advance(
     }
     let verdicts = Json::array(
       batch.results.map(fn(r) {
-        { "id": r.envelope.id.to_json(), "verdict": r.verdict.to_json() }
+        {
+          "id": @json.ToJson::to_json(r.envelope.id),
+          "verdict": @json.ToJson::to_json(r.verdict),
+        }
       }),
     )
     let result_hash = hash_json(self.hashing, {
-      "tick": tick.to_json(),
-      "parent_decision_hash": parent.to_json(),
-      "ordered_commands_hash": certificate.ordered_commands_hash.to_json(),
-      "resulting_state_hash": batch.resulting_state_hash.to_json(),
+      "tick": @json.ToJson::to_json(tick),
+      "parent_decision_hash": @json.ToJson::to_json(parent),
+      "ordered_commands_hash": @json.ToJson::to_json(
+        certificate.ordered_commands_hash,
+      ),
+      "resulting_state_hash": @json.ToJson::to_json(batch.resulting_state_hash),
       "verdicts": verdicts,
     })
     domain_state = batch.resulting_state
@@ -355,7 +364,7 @@ fn[S : ToJson, C, E : ToJson, R : ToJson] Protocol::advance(
       result: batch,
     })
   }
-  { ..state, committed: log }
+  { ..state, committed: log, }
 }
 
 ///|
@@ -390,7 +399,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::apply_delta(
     retained.push(certificate)
   }
   let closures = state.closures.merge(ClosureMap::from_certificates(retained))
-  let with_knowledge = self.advance({ ..state, proposals, closures })
+  let with_knowledge = self.advance({ ..state, proposals, closures, })
   self.admit_base_certificates(with_knowledge, delta.base_certificates)
 }
 
@@ -405,7 +414,7 @@ fn[S : ToJson, C, E, R] Protocol::admit_base_certificates(
   if certificates.length() == 0 {
     return state
   }
-  let certified : Map[Int, BaseCertificate] = Map([])
+  let certified : Map[Int32, BaseCertificate] = Map([])
   for tick, certificate in state.certified_bases {
     certified[tick] = certificate
   }
@@ -429,7 +438,7 @@ fn[S : ToJson, C, E, R] Protocol::admit_base_certificates(
       base_certificate = Some(certificate)
     }
   }
-  { ..state, base_certificate, certified_bases: certified }
+  { ..state, base_certificate, certified_bases: certified, }
 }
 
 ///|
@@ -481,7 +490,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::join(
   let closures = lead.closures
     .merge(other.closures)
     .prune_below(lead.base.next_tick)
-  let certified : Map[Int, BaseCertificate] = Map([])
+  let certified : Map[Int32, BaseCertificate] = Map([])
   for tick, certificate in lead.certified_bases {
     certified[tick] = certificate
   }
@@ -541,7 +550,7 @@ fn[S, C, E, R] Protocol::rebase_log(
     if batches[index].result_hash != base.decision_hash {
       raise PrefixConflict(index)
     }
-    { batches: batches[index + 1:].to_owned() }
+    { batches: batches[index + 1:].to_owned(), }
   } else {
     // `state` has not reached the base yet; it contributes nothing beyond it.
     CommittedLog::empty()
@@ -561,7 +570,7 @@ fn[S, C, E, R] Protocol::rebase_log(
 pub fn[S, C, E, R] Protocol::compact(
   self : Protocol[S, C, E, R],
   state : State[S, C, E, R],
-  retain_ticks~ : Int,
+  retain_ticks~ : Int32,
 ) -> State[S, C, E, R] raise ProtocolError {
   ignore(self)
   if retain_ticks < 0 {
@@ -582,7 +591,7 @@ pub fn[S, C, E, R] Protocol::compact(
           decision_hash: boundary.result_hash,
           state: boundary.result.resulting_state,
         }
-        let certified : Map[Int, BaseCertificate] = Map([])
+        let certified : Map[Int32, BaseCertificate] = Map([])
         for tick, known in state.certified_bases {
           if tick >= base.next_tick {
             certified[tick] = known
@@ -594,7 +603,7 @@ pub fn[S, C, E, R] Protocol::compact(
           certified_bases: certified,
           proposals: state.proposals.prune_below(base.next_tick),
           closures: state.closures.prune_below(base.next_tick),
-          committed: { batches: batches[drop:].to_owned() },
+          committed: { batches: batches[drop:].to_owned(), },
         }
       }
       None => drop -= 1
@@ -631,7 +640,7 @@ pub fn[S, C, E, R] Protocol::delta_since(
   for id in digest.known_ids {
     known[id] = ()
   }
-  let closed : Map[Int, Unit] = Map([])
+  let closed : Map[Int32, Unit] = Map([])
   for tick in digest.closed_ticks {
     closed[tick] = ()
   }
@@ -641,7 +650,7 @@ pub fn[S, C, E, R] Protocol::delta_since(
   let closures = state.closures
     .list()
     .filter(fn(c) { c.tick >= digest.next_tick && !closed.contains(c.tick) })
-  let certified : Map[Int, Unit] = Map([])
+  let certified : Map[Int32, Unit] = Map([])
   for tick in digest.certified_ticks {
     certified[tick] = ()
   }
@@ -650,7 +659,7 @@ pub fn[S, C, E, R] Protocol::delta_since(
     .filter(fn(c) {
       c.next_tick >= digest.base_next_tick && !certified.contains(c.next_tick)
     })
-  { proposals, closures, base_certificates }
+  { proposals, closures, base_certificates, }
 }
 
 ///|
@@ -690,7 +699,7 @@ pub fn[S, C, E, R] Protocol::decision(
 ) -> Decision[E, R] {
   ignore(self)
   let commands : Map[String, CommandDecision[E, R]] = Map([])
-  let verdict_by_tick : Map[Int, Map[String, Verdict[E, R]]] = Map([])
+  let verdict_by_tick : Map[Int32, Map[String, Verdict[E, R]]] = Map([])
   for batch in state.committed.batches {
     let verdicts : Map[String, Verdict[E, R]] = Map([])
     for resolved in batch.result.results {
@@ -750,30 +759,31 @@ pub fn[S, C : ToJson, E, R] Protocol::state_hash(
 ) -> String {
   hash_json(self.hashing, {
     "base": {
-      "next_tick": state.base.next_tick.to_json(),
-      "decision_hash": state.base.decision_hash.to_json(),
+      "next_tick": @json.ToJson::to_json(state.base.next_tick),
+      "decision_hash": @json.ToJson::to_json(state.base.decision_hash),
     },
-    "proposals": state.proposals.list().to_json(),
+    "proposals": @json.ToJson::to_json(state.proposals.list()),
     "closures": Json::array(
       state.closures.list().map(fn(c) { c.payload_json() }),
     ),
     "certified_bases": Json::array(
       state.certified_bases().map(fn(c) { c.payload_json() }),
     ),
-    "committed": state.committed.result_hashes().to_json(),
+    "committed": @json.ToJson::to_json(state.committed.result_hashes()),
   })
 }
 
 ///|
-pub let snapshot_version : Int = 3
+pub let snapshot_version : Int32 = 3
 
 ///|
 /// Persisted form of a `State`. The committed prefix is stored for speed but
 /// never trusted: `restore_snapshot` re-derives it from the knowledge and
 /// rejects the snapshot when they differ.
+#derive(ToJson, FromJson)
 pub(all) struct Snapshot[S, C, E, R] {
-  version : Int
-  genesis_tick : Int
+  version : Int32
+  genesis_tick : Int32
   base : Base[S]
   /// Absent only for the genesis base.
   base_certificate : BaseCertificate?
@@ -781,7 +791,7 @@ pub(all) struct Snapshot[S, C, E, R] {
   proposals : Array[Envelope[C]]
   closures : Array[ClosureCertificate]
   committed : Array[CommittedBatch[ResolvedBatch[S, C, E, R]]]
-} derive(ToJson, FromJson)
+}
 
 ///|
 pub fn[S, C, E, R] Protocol::snapshot_of(
@@ -805,7 +815,7 @@ pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] Protocol::snapshot(
   self : Protocol[S, C, E, R],
   state : State[S, C, E, R],
 ) -> Json {
-  self.snapshot_of(state).to_json()
+  @json.ToJson::to_json(self.snapshot_of(state))
 }
 
 ///|
@@ -909,7 +919,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::restore_snapshot(
         raise SnapshotMismatch("compacted base without certificate")
       }
   }
-  let certified_bases : Map[Int, BaseCertificate] = Map([])
+  let certified_bases : Map[Int32, BaseCertificate] = Map([])
   for certificate in snapshot.certified_bases {
     certified_bases[certificate.next_tick] = certificate
   }
@@ -948,21 +958,22 @@ pub struct ReplicatedDomain[S, C, E, R] {
   protocol : Protocol[S, C, E, R]
   replica_id : String
   mut state : State[S, C, E, R]
-  mut next_local_sequence : Int
+  mut next_local_sequence : Int32
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Proposal[C] {
   envelope : Envelope[C]
   delta : Delta[C]
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn[S, C, E, R] ReplicatedDomain::new(
   protocol : Protocol[S, C, E, R],
   replica_id : String,
 ) -> ReplicatedDomain[S, C, E, R] {
-  { protocol, replica_id, state: protocol.initial(), next_local_sequence: 0 }
+  { protocol, replica_id, state: protocol.initial(), next_local_sequence: 0, }
 }
 
 ///|
@@ -989,7 +1000,7 @@ pub fn[S, C, E, R] ReplicatedDomain::state(
 ///|
 pub fn[S, C, E, R] ReplicatedDomain::next_local_sequence(
   self : ReplicatedDomain[S, C, E, R],
-) -> Int {
+) -> Int32 {
   self.next_local_sequence
 }
 
@@ -997,7 +1008,7 @@ pub fn[S, C, E, R] ReplicatedDomain::next_local_sequence(
 /// Record a local proposal and return the delta to disseminate.
 pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] ReplicatedDomain::propose(
   self : ReplicatedDomain[S, C, E, R],
-  tick : Int,
+  tick : Int32,
   command : C,
 ) -> Proposal[C] raise ProtocolError {
   let local_sequence = self.next_local_sequence
@@ -1015,7 +1026,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] ReplicatedDomain::propose(
   }
   self.state = self.protocol.apply_delta(self.state, delta)
   self.next_local_sequence = local_sequence + 1
-  { envelope, delta }
+  { envelope, delta, }
 }
 
 ///|
@@ -1031,7 +1042,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] ReplicatedDomain::close_tick(
   self : ReplicatedDomain[S, C, E, R],
   certificate : ClosureCertificate,
 ) -> Unit raise ProtocolError {
-  self.merge({ proposals: [], closures: [certificate], base_certificates: [] })
+  self.merge({ proposals: [], closures: [certificate], base_certificates: [], })
 }
 
 ///|
@@ -1051,7 +1062,7 @@ pub fn[S, C, E, R] ReplicatedDomain::domain_state(
 ///|
 pub fn[S, C, E, R] ReplicatedDomain::next_tick(
   self : ReplicatedDomain[S, C, E, R],
-) -> Int {
+) -> Int32 {
   self.protocol.next_tick(self.state)
 }
 
@@ -1072,11 +1083,12 @@ pub fn[S, C : ToJson, E, R] ReplicatedDomain::state_hash(
 ///|
 /// Persisted form of a `ReplicatedDomain`: the protocol snapshot plus the
 /// replica identity and its next local sequence number.
+#derive(ToJson, FromJson)
 pub(all) struct ReplicatedSnapshot[S, C, E, R] {
   state : Snapshot[S, C, E, R]
   replica_id : String
-  next_local_sequence : Int
-} derive(ToJson, FromJson)
+  next_local_sequence : Int32
+}
 
 ///|
 pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] ReplicatedDomain::snapshot(
@@ -1087,7 +1099,7 @@ pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] ReplicatedDomain::snapsho
     replica_id: self.replica_id,
     next_local_sequence: self.next_local_sequence,
   }
-  snapshot.to_json()
+  @json.ToJson::to_json(snapshot)
 }
 
 ///|
@@ -1154,13 +1166,14 @@ pub fn[
 /// has forgotten the history behind it. `apply_catchup` therefore adopts a
 /// base only when it is certified (`certificate`) and the receiver's own
 /// committed prefix cannot contradict it.
+#derive(ToJson, FromJson)
 pub(all) struct Catchup[S, C] {
   base : Base[S]
   /// Required unless `base` is the genesis base. Omitted from the JSON
   /// encoding when absent.
   certificate : BaseCertificate?
   delta : Delta[C]
-} derive(ToJson, FromJson)
+}
 
 ///|
 pub fn[S, C, E, R] Protocol::catchup_since(
@@ -1195,7 +1208,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::apply_catchup(
       raise UnauthenticatedBase(catchup.base.next_tick)
     }
     let log = self.rebase_log(state, catchup.base)
-    let certified : Map[Int, BaseCertificate] = Map([])
+    let certified : Map[Int32, BaseCertificate] = Map([])
     for tick, known in state.certified_bases {
       if tick >= catchup.base.next_tick {
         certified[tick] = known
@@ -1219,7 +1232,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::apply_catchup(
 ///|
 pub fn[S, C, E, R] ReplicatedDomain::compact(
   self : ReplicatedDomain[S, C, E, R],
-  retain_ticks~ : Int,
+  retain_ticks~ : Int32,
 ) -> Unit raise ProtocolError {
   self.state = self.protocol.compact(self.state, retain_ticks~)
 }

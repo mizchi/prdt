@@ -8,14 +8,15 @@
 /// An equivocating voter never counts toward a quorum. Because the slot
 /// lattice is grow-only, vote knowledge converges regardless of delivery
 /// order or duplication.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct ClosureVote {
   voter : PublicKey
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_command_ids : Array[String]
   ordered_commands_hash : String
   signature : Signature
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
 pub fn ClosureVote::payload(self : ClosureVote) -> ClosurePayload {
@@ -30,14 +31,15 @@ pub fn ClosureVote::payload(self : ClosureVote) -> ClosurePayload {
 /// Process-local dedup key for equivocation evidence. It never leaves this
 /// replica, so it uses canonical JSON directly instead of the wire codec.
 fn ClosureVote::sort_key(self : ClosureVote) -> String {
-  canonicalize(self.to_json())
+  canonicalize(@json.ToJson::to_json(self))
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum VoterSlot {
   Voted(ClosureVote)
   Equivocated(Array[ClosureVote])
-} derive(Eq, Debug)
+}
 
 ///|
 fn evidence_union(votes : Array[ClosureVote]) -> Array[ClosureVote] {
@@ -86,17 +88,17 @@ pub impl JoinSemilattice for VoterSlot with fn equivalent(a, b) {
 
 ///|
 pub struct VoteState {
-  by_tick : Map[Int, Map[String, VoterSlot]]
+  by_tick : Map[Int32, Map[String, VoterSlot]]
 }
 
 ///|
 pub fn VoteState::empty() -> VoteState {
-  { by_tick: {} }
+  { by_tick: {}, }
 }
 
 ///|
 pub fn VoteState::merge(self : VoteState, other : VoteState) -> VoteState {
-  let by_tick : Map[Int, Map[String, VoterSlot]] = Map([])
+  let by_tick : Map[Int32, Map[String, VoterSlot]] = Map([])
   for tick, slots in self.by_tick {
     let copy : Map[String, VoterSlot] = Map([])
     for voter, slot in slots {
@@ -127,7 +129,7 @@ pub fn VoteState::merge(self : VoteState, other : VoteState) -> VoteState {
 pub fn VoteState::add(self : VoteState, vote : ClosureVote) -> VoteState {
   let slots : Map[String, VoterSlot] = Map([])
   slots[vote.voter.0] = Voted(vote)
-  let by_tick : Map[Int, Map[String, VoterSlot]] = Map([])
+  let by_tick : Map[Int32, Map[String, VoterSlot]] = Map([])
   by_tick[vote.tick] = slots
   self.merge({ by_tick, })
 }
@@ -176,7 +178,7 @@ pub(all) struct VoteTally {
 ///|
 pub fn VoteState::tally(
   self : VoteState,
-  tick : Int,
+  tick : Int32,
   roster : Array[PublicKey],
 ) -> VoteTally {
   let candidates : Map[String, Array[ClosureVote]] = Map([])
@@ -195,10 +197,14 @@ pub fn VoteState::tally(
       Equivocated(_) => equivocators.push(voter)
       Voted(vote) => {
         let key = canonicalize({
-          "tick": vote.tick.to_json(),
-          "parent_decision_hash": vote.parent_decision_hash.to_json(),
-          "ordered_command_ids": vote.ordered_command_ids.to_json(),
-          "ordered_commands_hash": vote.ordered_commands_hash.to_json(),
+          "tick": @json.ToJson::to_json(vote.tick),
+          "parent_decision_hash": @json.ToJson::to_json(
+            vote.parent_decision_hash,
+          ),
+          "ordered_command_ids": @json.ToJson::to_json(vote.ordered_command_ids),
+          "ordered_commands_hash": @json.ToJson::to_json(
+            vote.ordered_commands_hash,
+          ),
         })
         match candidates.get(key) {
           Some(list) => list.push(vote)
@@ -207,13 +213,13 @@ pub fn VoteState::tally(
       }
     }
   }
-  { candidates, equivocators }
+  { candidates, equivocators, }
 }
 
 ///|
 pub fn VoteState::slot(
   self : VoteState,
-  tick : Int,
+  tick : Int32,
   voter : PublicKey,
 ) -> VoterSlot? {
   match self.by_tick.get(tick) {

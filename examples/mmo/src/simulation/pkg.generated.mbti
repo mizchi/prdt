@@ -8,19 +8,19 @@ import {
 }
 
 // Values
-pub fn generate_scenario(Int, codec? : &@prdt.Codec) -> Scenario raise
+pub fn generate_scenario(Int32, codec? : &@prdt.Codec) -> Scenario raise
 
 pub let players : Array[String]
 
-pub fn random_command(@runtime.Rng, Int) -> @prdt_mmo.GameCommand
+pub fn random_command(@runtime.Rng, Int32) -> @prdt_mmo.GameCommand
 
 pub fn random_scenario_command(@runtime.Rng) -> @prdt_mmo.GameCommand
 
 pub fn random_world(@runtime.Rng) -> @prdt_mmo.World
 
-pub fn run_mmo_quorum_simulation(seed~ : Int, steps? : Int, replica_count? : Int, equivocators? : Array[Int], compaction_retain? : Int, codec? : &@prdt.Codec) -> @runtime.SimulationReport raise
+pub fn run_mmo_quorum_simulation(seed~ : Int32, steps? : Int32, replica_count? : Int32, equivocators? : Array[Int32], compaction_retain? : Int32, codec? : &@prdt.Codec) -> @runtime.SimulationReport raise
 
-pub fn run_mmo_simulation(seed~ : Int, steps? : Int, replica_count? : Int, compaction_retain? : Int, late_policy? : @runtime.LateCommandPolicy, codec? : &@prdt.Codec) -> @runtime.SimulationReport raise @prdt.ProtocolError
+pub fn run_mmo_simulation(seed~ : Int32, steps? : Int32, replica_count? : Int32, compaction_retain? : Int32, late_policy? : @runtime.LateCommandPolicy, codec? : &@prdt.Codec) -> @runtime.SimulationReport raise @prdt.ProtocolError
 
 pub let scenario_players : Array[String]
 
@@ -45,4 +45,3 @@ pub fn Scenario::random_reachable(Self, @runtime.Rng) -> @prdt.State[@prdt_mmo.W
 // Type aliases
 
 // Traits
-

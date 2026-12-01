@@ -60,7 +60,7 @@ pub fn[T : @json.FromJson] decode_value(
 pub struct JsonCodec {}
 
 ///|
-pub let json_codec : &Codec = JsonCodec::{  }
+pub let json_codec : &Codec = JsonCodec::{ }
 
 ///|
 pub impl Codec for JsonCodec with fn name(_self) {

@@ -21,7 +21,7 @@ test "bridge resolves the lethal race through JSON strings and a client converge
     secret,
     "X",
     0,
-    @mmo.fireball().to_json().stringify(),
+    @json.ToJson::to_json(@mmo.fireball()).stringify(),
   )
   assert_eq(field(x1, "ok"), true)
   let x_snapshot = snapshot_of(x1)
@@ -33,7 +33,7 @@ test "bridge resolves the lethal race through JSON strings and a client converge
     secret,
     "authority",
     0,
-    @mmo.lethal_hit().to_json().stringify(),
+    @json.ToJson::to_json(@mmo.lethal_hit()).stringify(),
   )
   assert_eq(field(a2, "ok"), true)
   guard field(a2, "decision") is Object(decision) &&
@@ -92,11 +92,11 @@ test "bridge reports protocol errors and bad input as failures" {
     secret,
     "Y",
     5,
-    @mmo.fireball().to_json().stringify(),
+    @json.ToJson::to_json(@mmo.fireball()).stringify(),
   )
   let envelope = field(y1, "envelope")
   guard envelope is Object(fields) else { fail("envelope") }
-  fields["command"] = @mmo.lethal_hit().to_json()
+  fields["command"] = @json.ToJson::to_json(@mmo.lethal_hit())
   let conflicting : Json = {
     "proposals": [Json::object(fields)],
     "closures": [],
@@ -137,7 +137,7 @@ test "bridge syncs by digest, transfers a certified base, and refuses an unsigne
           secret,
           "authority",
           0,
-          @mmo.lethal_hit().to_json().stringify(),
+          @json.ToJson::to_json(@mmo.lethal_hit()).stringify(),
         ),
       )
     }

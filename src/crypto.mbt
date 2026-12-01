@@ -5,13 +5,16 @@
 /// `mizchi/converge_audit`, so an adapter between the two is a one-line
 /// `impl`. The protocol assumes hash collision resistance and signature
 /// unforgeability; it does not prove them.
-pub(all) struct Digest(String) derive(Eq, Compare, Hash, Debug)
+#derive(Eq, Compare, Hash, Debug)
+pub(all) struct Digest(String)
 
 ///|
-pub(all) struct Signature(String) derive(Eq, Debug)
+#derive(Eq, Debug)
+pub(all) struct Signature(String)
 
 ///|
-pub(all) struct PublicKey(String) derive(Eq, Hash, Debug)
+#derive(Eq, Hash, Debug)
+pub(all) struct PublicKey(String)
 
 ///|
 pub(open) trait Hasher {
@@ -34,7 +37,7 @@ pub(open) trait Verifier {
 ///|
 /// Digests, signatures, and keys travel as plain JSON strings.
 pub impl ToJson for Digest with fn to_json(self) {
-  self.0.to_json()
+  @json.ToJson::to_json(self.0)
 }
 
 ///|
@@ -44,7 +47,7 @@ pub impl @json.FromJson for Digest with fn from_json(json, path) {
 
 ///|
 pub impl ToJson for Signature with fn to_json(self) {
-  self.0.to_json()
+  @json.ToJson::to_json(self.0)
 }
 
 ///|
@@ -54,7 +57,7 @@ pub impl @json.FromJson for Signature with fn from_json(json, path) {
 
 ///|
 pub impl ToJson for PublicKey with fn to_json(self) {
-  self.0.to_json()
+  @json.ToJson::to_json(self.0)
 }
 
 ///|

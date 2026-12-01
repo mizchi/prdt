@@ -3,7 +3,7 @@
 /// It never corrupts a payload; authenticity is the finalizer's job and
 /// payload conflicts are the proposal lattice's job.
 pub(all) struct Message[M] {
-  sequence : Int
+  sequence : Int32
   sender : String
   receiver : String
   payload : M
@@ -12,13 +12,13 @@ pub(all) struct Message[M] {
 ///|
 pub struct InMemoryNetwork[M] {
   queue : Array[Message[M]]
-  mut sequence : Int
-  mut groups : Map[String, Int]?
+  mut sequence : Int32
+  mut groups : Map[String, Int32]?
 }
 
 ///|
 pub fn[M] InMemoryNetwork::new() -> InMemoryNetwork[M] {
-  { queue: [], sequence: 0, groups: None }
+  { queue: [], sequence: 0, groups: None, }
 }
 
 ///|
@@ -28,19 +28,19 @@ pub fn[M] InMemoryNetwork::send(
   receiver : String,
   payload : M,
 ) -> Unit {
-  self.queue.push({ sequence: self.sequence, sender, receiver, payload })
+  self.queue.push({ sequence: self.sequence, sender, receiver, payload, })
   self.sequence += 1
 }
 
 ///|
-pub fn[M] InMemoryNetwork::pending(self : InMemoryNetwork[M]) -> Int {
+pub fn[M] InMemoryNetwork::pending(self : InMemoryNetwork[M]) -> Int32 {
   self.queue.length()
 }
 
 ///|
 fn[M] InMemoryNetwork::deliverable_indices(
   self : InMemoryNetwork[M],
-) -> Array[Int] {
+) -> Array[Int32] {
   let out = []
   for index in 0..<self.queue.length() {
     let message = self.queue[index]
@@ -82,7 +82,7 @@ pub fn[M] InMemoryNetwork::duplicate_one(
     return false
   }
   let original = rng.pick(self.queue)
-  self.queue.push({ ..original, sequence: self.sequence })
+  self.queue.push({ ..original, sequence: self.sequence, })
   self.sequence += 1
   true
 }
@@ -92,7 +92,7 @@ pub fn[M] InMemoryNetwork::partition(
   self : InMemoryNetwork[M],
   groups : Array[Array[String]],
 ) -> Unit {
-  let map : Map[String, Int] = Map([])
+  let map : Map[String, Int32] = Map([])
   for index, group in groups {
     for id in group {
       map[id] = index

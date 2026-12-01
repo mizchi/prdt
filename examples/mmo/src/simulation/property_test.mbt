@@ -1,5 +1,5 @@
 ///|
-let property_seeds : Int = 60
+let property_seeds : Int32 = 60
 
 ///|
 test "lattice laws hold for the whole replicated state over random reachable states" {

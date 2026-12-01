@@ -41,7 +41,7 @@ fn open_room(
     }
     @prdt.ReplicatedDomain::restore(protocol, json)
   }
-  { object, authority }
+  { object, authority, }
 }
 
 ///|
@@ -63,7 +63,7 @@ fn success(room : Room, extra : Map[String, Json]) -> String {
   let fields : Map[String, Json] = Map([])
   fields["ok"] = Json::boolean(true)
   fields["snapshot"] = room.object.snapshot()
-  fields["next_tick"] = room.object.next_tick().to_json()
+  fields["next_tick"] = @json.ToJson::to_json(room.object.next_tick())
   for key, value in extra {
     fields[key] = value
   }
@@ -73,19 +73,21 @@ fn success(room : Room, extra : Map[String, Json]) -> String {
 ///|
 /// One command's outcome as seen by this replica. `Pending` may still become
 /// anything; the other three never change.
+#derive(Eq, Debug, ToJson(style="legacy"))
 pub(all) enum CommandOutcome {
   Pending
-  Accepted(tick~ : Int, event~ : @mmo.GameEvent)
-  Rejected(tick~ : Int, reason~ : @mmo.GameRejection)
-  RejectedLate(closed_tick~ : Int)
-} derive(Eq, Debug, ToJson(style="legacy"))
+  Accepted(tick~ : Int32, event~ : @mmo.GameEvent)
+  Rejected(tick~ : Int32, reason~ : @mmo.GameRejection)
+  RejectedLate(closed_tick~ : Int32)
+}
 
 ///|
+#derive(Eq, Debug, ToJson)
 pub(all) struct DecisionView {
   commands : Map[String, CommandOutcome]
-  committed_ticks : Array[Int]
+  committed_ticks : Array[Int32]
   head_decision_hash : String
-} derive(Eq, Debug, ToJson)
+}
 
 ///|
 fn decision_view(
@@ -134,7 +136,7 @@ pub fn prdt_mmo_propose(
   snapshot : String,
   secret : String,
   replica_id : String,
-  tick : Int,
+  tick : Int32,
   command_json : String,
 ) -> String {
   try {
@@ -145,9 +147,9 @@ pub fn prdt_mmo_propose(
     )
     let proposal = room.object.propose(tick, command)
     success(room, {
-      "envelope": proposal.envelope.to_json(),
-      "delta": proposal.delta.to_json(),
-      "decision": decision_view(room.object.decision()).to_json(),
+      "envelope": @json.ToJson::to_json(proposal.envelope),
+      "delta": @json.ToJson::to_json(proposal.delta),
+      "decision": @json.ToJson::to_json(decision_view(room.object.decision())),
     })
   } catch {
     error => protocol_failure(error)
@@ -170,7 +172,7 @@ pub fn prdt_mmo_merge(
     )
     room.object.merge(delta)
     success(room, {
-      "decision": decision_view(room.object.decision()).to_json(),
+      "decision": @json.ToJson::to_json(decision_view(room.object.decision())),
     })
   } catch {
     error => protocol_failure(error)
@@ -222,10 +224,10 @@ pub fn prdt_mmo_close(
       base_certificates: [base_certificate],
     }
     success(room, {
-      "certificate": certificate.to_json(),
-      "base_certificate": base_certificate.to_json(),
-      "delta": delta.to_json(),
-      "decision": decision_view(room.object.decision()).to_json(),
+      "certificate": @json.ToJson::to_json(certificate),
+      "base_certificate": @json.ToJson::to_json(base_certificate),
+      "delta": @json.ToJson::to_json(delta),
+      "decision": @json.ToJson::to_json(decision_view(room.object.decision())),
     })
   } catch {
     error => protocol_failure(error)
@@ -241,7 +243,7 @@ pub fn prdt_mmo_decision(
   try {
     let room = open_room(snapshot, secret, replica_id)
     success(room, {
-      "decision": decision_view(room.object.decision()).to_json(),
+      "decision": @json.ToJson::to_json(decision_view(room.object.decision())),
     })
   } catch {
     error => protocol_failure(error)
@@ -257,7 +259,7 @@ pub fn prdt_mmo_delta(
 ) -> String {
   try {
     let room = open_room(snapshot, secret, replica_id)
-    success(room, { "delta": room.object.delta().to_json() })
+    success(room, { "delta": @json.ToJson::to_json(room.object.delta()) })
   } catch {
     error => protocol_failure(error)
   }
@@ -272,8 +274,8 @@ pub fn prdt_mmo_world(
   try {
     let room = open_room(snapshot, secret, replica_id)
     success(room, {
-      "world": room.object.domain_state().to_json(),
-      "state_hash": room.object.state_hash().to_json(),
+      "world": @json.ToJson::to_json(room.object.domain_state()),
+      "state_hash": @json.ToJson::to_json(room.object.state_hash()),
     })
   } catch {
     error => protocol_failure(error)
@@ -289,7 +291,7 @@ pub fn prdt_mmo_digest(
 ) -> String {
   try {
     let room = open_room(snapshot, secret, replica_id)
-    success(room, { "digest": room.object.digest().to_json() })
+    success(room, { "digest": @json.ToJson::to_json(room.object.digest()) })
   } catch {
     error => protocol_failure(error)
   }
@@ -310,7 +312,9 @@ pub fn prdt_mmo_catchup(
       parse_input(digest_json, "digest"),
       "digest",
     )
-    success(room, { "catchup": room.object.catchup_since(digest).to_json() })
+    success(room, {
+      "catchup": @json.ToJson::to_json(room.object.catchup_since(digest)),
+    })
   } catch {
     error => protocol_failure(error)
   }
@@ -331,7 +335,7 @@ pub fn prdt_mmo_apply_catchup(
     )
     room.object.apply_catchup(catchup)
     success(room, {
-      "decision": decision_view(room.object.decision()).to_json(),
+      "decision": @json.ToJson::to_json(decision_view(room.object.decision())),
     })
   } catch {
     error => protocol_failure(error)
@@ -344,13 +348,15 @@ pub fn prdt_mmo_compact(
   snapshot : String,
   secret : String,
   replica_id : String,
-  retain_ticks : Int,
+  retain_ticks : Int32,
 ) -> String {
   try {
     let room = open_room(snapshot, secret, replica_id)
     room.object.compact(retain_ticks~)
     success(room, {
-      "base_next_tick": room.object.state().base().next_tick.to_json(),
+      "base_next_tick": @json.ToJson::to_json(
+        room.object.state().base().next_tick,
+      ),
     })
   } catch {
     error => protocol_failure(error)

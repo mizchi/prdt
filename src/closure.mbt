@@ -10,27 +10,30 @@
 ///   ClosurePending <= Closed(c)
 ///   Closed(a) <= Closed(b)  iff  a == b
 /// Two different certificates for the same tick can never be joined.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Attestation {
   signer : PublicKey
   signature : Signature
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct ClosureCertificate {
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_command_ids : Array[String]
   ordered_commands_hash : String
   /// Finalizer-specific proof: one attestation for a single authority, a
   /// quorum of attestations for the quorum finalizer.
   attestations : Array[Attestation]
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum ClosureDecision {
   ClosurePending
   Closed(ClosureCertificate)
-} derive(Eq, Debug)
+}
 
 ///|
 /// Certificate identity is its payload: tick, parent hash, and the ordered
@@ -50,10 +53,10 @@ pub fn ClosureCertificate::same_decision(
 ///|
 pub fn ClosureCertificate::payload_json(self : ClosureCertificate) -> Json {
   {
-    "tick": self.tick.to_json(),
-    "parent_decision_hash": self.parent_decision_hash.to_json(),
-    "ordered_command_ids": self.ordered_command_ids.to_json(),
-    "ordered_commands_hash": self.ordered_commands_hash.to_json(),
+    "tick": @json.ToJson::to_json(self.tick),
+    "parent_decision_hash": @json.ToJson::to_json(self.parent_decision_hash),
+    "ordered_command_ids": @json.ToJson::to_json(self.ordered_command_ids),
+    "ordered_commands_hash": @json.ToJson::to_json(self.ordered_commands_hash),
   }
 }
 
@@ -99,12 +102,12 @@ pub impl JoinSemilattice for ClosureDecision with fn equivalent(a, b) {
 /// Closure knowledge per tick. Immutable by convention; every operation
 /// returns a fresh value.
 pub struct ClosureMap {
-  by_tick : Map[Int, ClosureDecision]
+  by_tick : Map[Int32, ClosureDecision]
 }
 
 ///|
 pub fn ClosureMap::empty() -> ClosureMap {
-  { by_tick: {} }
+  { by_tick: {}, }
 }
 
 ///|
@@ -113,9 +116,9 @@ pub fn ClosureMap::from_certificates(
 ) -> ClosureMap raise ProtocolError {
   let mut out = ClosureMap::empty()
   for certificate in certificates {
-    let single : Map[Int, ClosureDecision] = Map([])
+    let single : Map[Int32, ClosureDecision] = Map([])
     single[certificate.tick] = Closed(certificate)
-    out = out.merge({ by_tick: single })
+    out = out.merge({ by_tick: single, })
   }
   out
 }
@@ -125,7 +128,7 @@ pub fn ClosureMap::merge(
   self : ClosureMap,
   other : ClosureMap,
 ) -> ClosureMap raise ProtocolError {
-  let by_tick : Map[Int, ClosureDecision] = Map([])
+  let by_tick : Map[Int32, ClosureDecision] = Map([])
   for tick, decision in self.by_tick {
     by_tick[tick] = decision
   }
@@ -139,7 +142,7 @@ pub fn ClosureMap::merge(
 }
 
 ///|
-pub fn ClosureMap::for_tick(self : ClosureMap, tick : Int) -> ClosureDecision {
+pub fn ClosureMap::for_tick(self : ClosureMap, tick : Int32) -> ClosureDecision {
   match self.by_tick.get(tick) {
     Some(decision) => decision
     None => ClosurePending
@@ -188,8 +191,8 @@ pub impl JoinSemilattice for ClosureMap with fn equivalent(a, b) {
 
 ///|
 /// Drop every tick below `tick` (compaction / GC of finalized history).
-pub fn ClosureMap::prune_below(self : ClosureMap, tick : Int) -> ClosureMap {
-  let by_tick : Map[Int, ClosureDecision] = Map([])
+pub fn ClosureMap::prune_below(self : ClosureMap, tick : Int32) -> ClosureMap {
+  let by_tick : Map[Int32, ClosureDecision] = Map([])
   for known_tick, decision in self.by_tick {
     if known_tick >= tick {
       by_tick[known_tick] = decision
@@ -202,7 +205,7 @@ pub fn ClosureMap::prune_below(self : ClosureMap, tick : Int) -> ClosureMap {
 /// Closed ticks at or above `tick`, sorted.
 pub fn ClosureMap::closed_ticks_from(
   self : ClosureMap,
-  tick : Int,
-) -> Array[Int] {
+  tick : Int32,
+) -> Array[Int32] {
   self.list().filter(fn(c) { c.tick >= tick }).map(fn(c) { c.tick })
 }

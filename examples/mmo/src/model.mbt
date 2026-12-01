@@ -1,18 +1,20 @@
 ///|
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Player {
-  hp : Int
-  max_hp : Int
-  mp : Int
-} derive(Eq, Debug, ToJson, FromJson)
+  hp : Int32
+  max_hp : Int32
+  mp : Int32
+}
 
 ///|
 /// Game world. Treated as immutable: `apply` returns a fresh world.
 ///
 /// Encoded as `{"players": {<id>: Player}}`; hashing goes through canonical
 /// JSON, so insertion order never matters.
+#derive(ToJson, FromJson)
 pub struct World {
   players : Map[String, Player]
-} derive(ToJson, FromJson)
+}
 
 ///|
 pub fn World::new(players : Array[(String, Player)]) -> World {
@@ -20,7 +22,7 @@ pub fn World::new(players : Array[(String, Player)]) -> World {
   for entry in players {
     map[entry.0] = entry.1
   }
-  { players: map }
+  { players: map, }
 }
 
 ///|
@@ -54,12 +56,12 @@ pub fn World::is_alive(self : World, id : String) -> Bool {
 }
 
 ///|
-pub fn World::hp(self : World, id : String) -> Int? {
+pub fn World::hp(self : World, id : String) -> Int32? {
   self.players.get(id).map(fn(p) { p.hp })
 }
 
 ///|
-pub fn World::mp(self : World, id : String) -> Int? {
+pub fn World::mp(self : World, id : String) -> Int32? {
   self.players.get(id).map(fn(p) { p.mp })
 }
 
@@ -79,5 +81,5 @@ pub impl Eq for World with fn equal(self, other) {
 
 ///|
 pub impl Debug for World with fn to_repr(self) {
-  Repr::string(self.to_json().stringify())
+  Repr::string(@json.ToJson::to_json(self).stringify())
 }

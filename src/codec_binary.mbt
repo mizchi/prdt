@@ -30,7 +30,7 @@
 pub struct BinaryCodec {}
 
 ///|
-pub let binary_codec : &Codec = BinaryCodec::{  }
+pub let binary_codec : &Codec = BinaryCodec::{ }
 
 ///|
 const TAG_NULL : Byte = 0x00
@@ -62,7 +62,7 @@ const TAG_HEX : Byte = 0x08
 ///|
 /// Below this length the tag and the length prefix cost more than the hex
 /// text saves, so short strings keep the plain form.
-const MIN_HEX_LENGTH : Int = 16
+const MIN_HEX_LENGTH : Int32 = 16
 
 ///|
 /// Largest magnitude a `Double` represents exactly, so the integral form is
@@ -83,7 +83,7 @@ pub impl Codec for BinaryCodec with fn encode(_self, value) {
 
 ///|
 pub impl Codec for BinaryCodec with fn decode(_self, bytes) {
-  let cursor = { bytes, offset: 0 }
+  let cursor = { bytes, offset: 0, }
   let value = read_json(cursor)
   if cursor.offset != bytes.length() {
     raise MalformedEncoding("binary: trailing bytes")
@@ -187,7 +187,7 @@ fn unzigzag(value : UInt64) -> Int64 {
 ///|
 priv struct Cursor {
   bytes : BytesView
-  mut offset : Int
+  mut offset : Int32
 }
 
 ///|
@@ -261,7 +261,7 @@ fn read_text(cursor : Cursor) -> String raise CodecError {
 ///|
 /// Lengths are bounded by the input itself, so a corrupt varint cannot ask
 /// for an allocation the input could never contain.
-fn read_length(cursor : Cursor) -> Int raise CodecError {
+fn read_length(cursor : Cursor) -> Int32 raise CodecError {
   let value = read_varint(cursor)
   if value > cursor.bytes.length().to_uint64() {
     raise MalformedEncoding("binary: length exceeds the remaining input")

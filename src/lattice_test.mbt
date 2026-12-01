@@ -1,5 +1,10 @@
 ///|
-fn env(replica : String, seq : Int, tick : Int, command : Int) -> Envelope[Int] {
+fn env(
+  replica : String,
+  seq : Int32,
+  tick : Int32,
+  command : Int32,
+) -> Envelope[Int32] {
   {
     id: command_id(replica, seq),
     tick,
@@ -37,14 +42,14 @@ test "proposal list order does not depend on insertion order" {
 }
 
 ///|
-fn cert(tick : Int, ids : Array[String], hash : String) -> ClosureCertificate {
+fn cert(tick : Int32, ids : Array[String], hash : String) -> ClosureCertificate {
   {
     tick,
     parent_decision_hash: "g",
     ordered_command_ids: ids,
     ordered_commands_hash: hash,
     attestations: [
-      { signer: @prdt.PublicKey("a"), signature: @prdt.Signature("s") },
+      { signer: @prdt.PublicKey("a"), signature: @prdt.Signature("s"), },
     ],
   }
 }
@@ -70,12 +75,14 @@ test "two different certificates for one tick can never be joined" {
 ///|
 test "closure certificate json round-trips" {
   let certificate = cert(4, ["x:0", "y:3"], "h")
-  let decoded : ClosureCertificate = @json.from_json(certificate.to_json())
+  let decoded : ClosureCertificate = @json.from_json(
+    @json.ToJson::to_json(certificate),
+  )
   assert_eq(decoded, certificate)
 }
 
 ///|
-fn batch(tick : Int, result_hash : String) -> CommittedBatch[Unit] {
+fn batch(tick : Int32, result_hash : String) -> CommittedBatch[Unit] {
   {
     tick,
     parent_decision_hash: "p",
@@ -112,7 +119,7 @@ test "committed logs that diverge are a prefix conflict" {
 }
 
 ///|
-fn vote_for(voter : String, tick : Int, ids : Array[String]) -> ClosureVote {
+fn vote_for(voter : String, tick : Int32, ids : Array[String]) -> ClosureVote {
   {
     voter: @prdt.PublicKey(voter),
     tick,
@@ -175,8 +182,8 @@ test "quorum roster requires a majority threshold" {
 
 ///|
 fn proposal_merge_error(
-  a : ProposalState[Int],
-  b : ProposalState[Int],
+  a : ProposalState[Int32],
+  b : ProposalState[Int32],
 ) -> ProtocolError? {
   try {
     let _ = a.merge(b)
@@ -212,7 +219,7 @@ fn log_merge_error(
 ///|
 fn roster_error(
   members : Array[@prdt.PublicKey],
-  threshold : Int,
+  threshold : Int32,
 ) -> QuorumConfigError? {
   try {
     let _ = QuorumRoster::new(members, threshold)

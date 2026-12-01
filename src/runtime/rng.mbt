@@ -1,16 +1,16 @@
 ///|
 /// Deterministic PRNG (mulberry32) so simulations are reproducible by seed.
 pub struct Rng {
-  mut state : UInt
+  mut state : UInt32
 }
 
 ///|
-pub fn Rng::new(seed : Int) -> Rng {
-  { state: seed.reinterpret_as_uint() }
+pub fn Rng::new(seed : Int32) -> Rng {
+  { state: seed.reinterpret_as_uint(), }
 }
 
 ///|
-pub fn Rng::next_uint(self : Rng) -> UInt {
+pub fn Rng::next_uint(self : Rng) -> UInt32 {
   self.state = self.state + 0x6D2B79F5
   let mut t = self.state
   t = (t ^ (t >> 15)) * (t | 1)
@@ -25,7 +25,7 @@ pub fn Rng::next_double(self : Rng) -> Double {
 }
 
 ///|
-pub fn Rng::int(self : Rng, max_exclusive : Int) -> Int {
+pub fn Rng::int(self : Rng, max_exclusive : Int32) -> Int32 {
   if max_exclusive <= 0 {
     abort("max_exclusive must be positive")
   }

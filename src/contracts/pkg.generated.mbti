@@ -8,15 +8,15 @@ import {
 // Values
 pub fn accepted_never_becomes_rejected(DecisionKind) -> Unit
 
-pub fn compaction_drop(Int, Int) -> Int
+pub fn compaction_drop(Int32, Int32) -> Int32
 
-pub fn compaction_drop_is_bounded(Int, Int, Int) -> Unit
+pub fn compaction_drop_is_bounded(Int32, Int32, Int32) -> Unit
 
-pub fn compaction_keeps_the_retention_window(Int, Int, Int) -> Unit
+pub fn compaction_keeps_the_retention_window(Int32, Int32, Int32) -> Unit
 
-pub fn compaction_never_shrinks_the_finalized_prefix(Int, Int, Int, Int) -> Unit
+pub fn compaction_never_shrinks_the_finalized_prefix(Int32, Int32, Int32, Int32) -> Unit
 
-pub fn compaction_within_window_is_noop(Int, Int, Int) -> Unit
+pub fn compaction_within_window_is_noop(Int32, Int32, Int32) -> Unit
 
 pub fn conflicting_votes_never_count(VoteSlotKind) -> Unit
 
@@ -32,13 +32,13 @@ pub fn equivocation_is_absorbing(VoteSlotKind, Bool, VoteSlotKind) -> Unit
 
 pub fn final_decisions_never_change(DecisionKind, DecisionKind) -> Unit
 
-pub fn majority_is_unique(Int, Int, Int, Int) -> Unit
+pub fn majority_is_unique(Int32, Int32, Int32, Int32) -> Unit
 
 pub fn merge_vote_slot_kind(VoteSlotKind, VoteSlotKind, Bool) -> VoteSlotKind
 
-pub fn quorum_threshold_valid(Int, Int) -> Bool
+pub fn quorum_threshold_valid(Int32, Int32) -> Bool
 
-pub fn two_quorums_intersect(Int, Int, Int, Int) -> Unit
+pub fn two_quorums_intersect(Int32, Int32, Int32, Int32) -> Unit
 
 pub fn vote_slot_merge_is_commutative(VoteSlotKind, VoteSlotKind, Bool, VoteSlotKind, VoteSlotKind) -> Unit
 
@@ -47,20 +47,21 @@ pub fn vote_slot_merge_is_idempotent(VoteSlotKind, VoteSlotKind) -> Unit
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
 pub(all) enum DecisionKind {
   KindPending
   KindAccepted
   KindRejected
   KindLate
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) enum VoteSlotKind {
   KindNoVote
   KindVoted
   KindEquivocated
-} derive(Eq, @debug.Debug)
+}
 
 // Type aliases
 
 // Traits
-

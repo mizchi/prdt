@@ -10,21 +10,22 @@
 /// Leader election, retry, and view change (liveness) are out of scope.
 pub struct QuorumRoster {
   members : Array[PublicKey]
-  threshold : Int
+  threshold : Int32
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) suberror QuorumConfigError {
-  ThresholdNotPositive(Int)
-  ThresholdExceedsRoster(Int, Int)
-  ThresholdNotMajority(Int, Int)
+  ThresholdNotPositive(Int32)
+  ThresholdExceedsRoster(Int32, Int32)
+  ThresholdNotMajority(Int32, Int32)
   DuplicateMember(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn QuorumRoster::new(
   members : Array[PublicKey],
-  threshold : Int,
+  threshold : Int32,
 ) -> QuorumRoster raise QuorumConfigError {
   if threshold < 1 {
     raise ThresholdNotPositive(threshold)
@@ -42,7 +43,7 @@ pub fn QuorumRoster::new(
     }
     seen[key.0] = ()
   }
-  { members: members.copy(), threshold }
+  { members: members.copy(), threshold, }
 }
 
 ///|
@@ -51,7 +52,7 @@ pub fn QuorumRoster::members(self : QuorumRoster) -> Array[PublicKey] {
 }
 
 ///|
-pub fn QuorumRoster::threshold(self : QuorumRoster) -> Int {
+pub fn QuorumRoster::threshold(self : QuorumRoster) -> Int32 {
   self.threshold
 }
 
@@ -68,7 +69,7 @@ pub fn QuorumFinalizer::new(
   verifier : &Verifier,
   roster : QuorumRoster,
 ) -> QuorumFinalizer {
-  { hashing, verifier, roster }
+  { hashing, verifier, roster, }
 }
 
 ///|
@@ -106,13 +107,13 @@ pub fn[C] Voter::new(
   signer : &Signer,
   order : CommandOrder[C],
 ) -> Voter[C] {
-  { hashing, signer, order }
+  { hashing, signer, order, }
 }
 
 ///|
 pub fn[C] Voter::vote(
   self : Voter[C],
-  tick : Int,
+  tick : Int32,
   parent_decision_hash : String,
   commands : Array[Envelope[C]],
 ) -> ClosureVote {
@@ -144,7 +145,7 @@ pub fn[C] Voter::vote(
 /// candidate can ever qualify.
 pub fn assemble_quorum_certificate(
   votes : VoteState,
-  tick : Int,
+  tick : Int32,
   roster : QuorumRoster,
 ) -> ClosureCertificate? {
   let tally = votes.tally(tick, roster.members)
@@ -165,7 +166,7 @@ pub fn assemble_quorum_certificate(
     Some(list) => {
       let sample = list[0]
       let attestations = list.map(fn(vote) {
-        { signer: vote.voter, signature: vote.signature }
+        { signer: vote.voter, signature: vote.signature, }
       })
       attestations.sort_by(fn(a, b) { a.signer.0.compare(b.signer.0) })
       Some({
@@ -244,11 +245,11 @@ pub fn QuorumFinalizer::verify_base_vote(
 ///|
 pub fn[C] Voter::vote_base(
   self : Voter[C],
-  next_tick : Int,
+  next_tick : Int32,
   decision_hash : String,
   state_hash : String,
 ) -> BaseVote {
-  let payload : BasePayload = { next_tick, decision_hash, state_hash }
+  let payload : BasePayload = { next_tick, decision_hash, state_hash, }
   {
     voter: self.signer.public_key(),
     next_tick,

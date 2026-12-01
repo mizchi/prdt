@@ -14,9 +14,10 @@ pub(all) enum Gossip[S, C] {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct ClosureProposal {
   proposer : String
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_command_ids : Array[String]
-} derive(Eq, Debug)
+}

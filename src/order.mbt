@@ -5,19 +5,19 @@
 /// total; `command_id` is always the final tie breaker so that two distinct
 /// envelopes never compare equal.
 pub struct CommandOrder[C] {
-  compare : (Envelope[C], Envelope[C]) -> Int
+  compare : (Envelope[C], Envelope[C]) -> Int32
 }
 
 ///|
 pub fn[C] CommandOrder::new(
-  compare : (Envelope[C], Envelope[C]) -> Int,
+  compare : (Envelope[C], Envelope[C]) -> Int32,
 ) -> CommandOrder[C] {
   { compare, }
 }
 
 ///|
 /// `(tick, phase, submitted_by, local_sequence, command_id)`
-pub fn[C] canonical_order(phase : (C) -> Int) -> CommandOrder[C] {
+pub fn[C] canonical_order(phase : (C) -> Int32) -> CommandOrder[C] {
   CommandOrder::new(fn(a, b) {
     let by_tick = a.tick.compare(b.tick)
     if by_tick != 0 {

@@ -32,6 +32,10 @@ test "shared-secret authenticator verifies only its own key and digest" {
   let other = SharedSecretAuthenticator::new("authority", "different")
   let digest = hash_string(hasher, "payload")
   let signature = auth.sign(digest)
+  assert_eq(
+    signature.0,
+    "cb5714711c78945455182ed4790240cac4f38c800c667ebdcaa86b90ca3b6e66",
+  )
   assert_true(auth.verify(auth.public_key(), digest, signature))
   assert_false(auth.verify(@prdt.PublicKey("someone-else"), digest, signature))
   assert_false(
@@ -42,13 +46,15 @@ test "shared-secret authenticator verifies only its own key and digest" {
 
 ///|
 test "envelope json round-trips" {
-  let envelope : Envelope[Int] = {
+  let envelope : Envelope[Int32] = {
     id: "x:0",
     tick: 3,
     submitted_by: "x",
     local_sequence: 0,
     command: 42,
   }
-  let decoded : Envelope[Int] = @json.from_json(envelope.to_json())
+  let decoded : Envelope[Int32] = @json.from_json(
+    @json.ToJson::to_json(envelope),
+  )
   assert_eq(decoded, envelope)
 }
