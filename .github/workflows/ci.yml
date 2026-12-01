@@ -28,8 +28,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: 0.10.5+5e7afb0c0
-          core-version: 0.10.5+5e7afb0c0
+          version: latest
+          core-version: latest
       - name: Resolve MoonBit dependencies
         run: |
           moon update
@@ -58,8 +58,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: 0.10.5+5e7afb0c0
-          core-version: 0.10.5+5e7afb0c0
+          version: latest
+          core-version: latest
       - name: Resolve MoonBit dependencies
         run: |
           moon update
@@ -81,8 +81,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          version: 0.10.5+5e7afb0c0
-          core-version: 0.10.5+5e7afb0c0
+          version: latest
+          core-version: latest
       - name: Resolve MoonBit dependencies
         run: |
           moon update
