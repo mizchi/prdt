@@ -27,8 +27,18 @@ fn SharedSecretAuthenticator::tag(
   self : SharedSecretAuthenticator,
   digest : Digest,
 ) -> String {
-  bytes_to_lower_hex(@hash.hmac_sha256(self.key, @utf8.encode(digest.0[:])))
+  let encoded = @sha256.gen_hmac(@utf8.encode(digest.0[:]), self.key)
+  let tag = @base64.decode(encoded[:], url_safe=true) catch {
+    _ => abort("SHA-256 returned an invalid Base64 tag")
+  }
+  bytes_to_lower_hex(tag)
 }
+
+///|
+pub extend SharedSecretAuthenticator with Signer::{sign, public_key}
+
+///|
+pub extend SharedSecretAuthenticator with Verifier::{verify}
 
 ///|
 pub impl Signer for SharedSecretAuthenticator with fn sign(self, digest) {
@@ -59,7 +69,7 @@ pub struct KeyedVerifier {
 
 ///|
 pub fn KeyedVerifier::new() -> KeyedVerifier {
-  { verifiers: Map([]) }
+  { verifiers: Map([]), }
 }
 
 ///|

@@ -28,14 +28,14 @@ fn setup(
     authenticator,
     game_order(),
   )
-  { protocol, authority, authenticator, hashing }
+  { protocol, authority, authenticator, hashing, }
 }
 
 ///|
 fn env(
   replica : String,
-  seq : Int,
-  tick : Int,
+  seq : Int32,
+  tick : Int32,
   command : GameCommand,
 ) -> @prdt.Envelope[GameCommand] {
   {
@@ -51,14 +51,14 @@ fn env(
 fn proposals(
   envelopes : Array[@prdt.Envelope[GameCommand]],
 ) -> @prdt.Delta[GameCommand] {
-  { proposals: envelopes, closures: [], base_certificates: [] }
+  { proposals: envelopes, closures: [], base_certificates: [], }
 }
 
 ///|
 fn closures(
   certificates : Array[@prdt.ClosureCertificate],
 ) -> @prdt.Delta[GameCommand] {
-  { proposals: [], closures: certificates, base_certificates: [] }
+  { proposals: [], closures: certificates, base_certificates: [], }
 }
 
 ///|
@@ -169,7 +169,7 @@ test "malformed, wrong-parent, and non-canonical certificates are refused" {
   let auth = @prdt.ReplicatedDomain::new(s.protocol, "A")
   let empty = s.authority.close(0, s.protocol.genesis_hash(), [])
   assert_eq(
-    close_error(auth, { ..empty, ordered_command_ids: ["Y:0"] }),
+    close_error(auth, { ..empty, ordered_command_ids: ["Y:0"], }),
     Some(
       @prdt.MalformedCertificate(0, "ordered_commands_hash does not match ids"),
     ),
@@ -249,7 +249,7 @@ test "a tampered snapshot is refused" {
   guard state_fields.get("committed").unwrap() is Array([Object(batch)]) else {
     fail("one batch")
   }
-  batch["result_hash"] = "0000".to_json()
+  batch["result_hash"] = @json.ToJson::to_json("0000")
   let outcome = try {
     let _ = @prdt.ReplicatedDomain::restore(s.protocol, snapshot)
     None
@@ -267,7 +267,7 @@ test "a tampered snapshot is refused" {
 ///|
 fn quorum_setup(
   ids : Array[String],
-  threshold : Int,
+  threshold : Int32,
   codec? : &@prdt.Codec,
 ) -> (
   @prdt.QuorumRoster,

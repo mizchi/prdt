@@ -18,7 +18,7 @@ pub fn SingleAuthorityFinalizer::new(
   verifier : &Verifier,
   authority : PublicKey,
 ) -> SingleAuthorityFinalizer {
-  { hashing, verifier, authority }
+  { hashing, verifier, authority, }
 }
 
 ///|
@@ -68,14 +68,14 @@ pub fn[C] ClosureAuthority::new(
   signer : &Signer,
   order : CommandOrder[C],
 ) -> ClosureAuthority[C] {
-  { hashing, signer, order }
+  { hashing, signer, order, }
 }
 
 ///|
 /// Certificate fixing `commands` as the complete, canonically ordered set for `tick`.
 pub fn[C] ClosureAuthority::close(
   self : ClosureAuthority[C],
-  tick : Int,
+  tick : Int32,
   parent_decision_hash : String,
   commands : Array[Envelope[C]],
 ) -> ClosureCertificate raise BatchError {
@@ -115,11 +115,11 @@ pub fn[C] ClosureAuthority::close(
 /// hand it to peers as a base.
 pub fn[C] ClosureAuthority::certify_base(
   self : ClosureAuthority[C],
-  next_tick : Int,
+  next_tick : Int32,
   decision_hash : String,
   state_hash : String,
 ) -> BaseCertificate {
-  let payload : BasePayload = { next_tick, decision_hash, state_hash }
+  let payload : BasePayload = { next_tick, decision_hash, state_hash, }
   {
     next_tick,
     decision_hash,

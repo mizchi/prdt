@@ -8,34 +8,36 @@
 /// quorum votes among all replicas. At the end the partition is healed,
 /// every message is delivered, and anti-entropy runs until quiescence; the
 /// report then states whether every replica converged.
+#derive(Eq, Debug, ToJson)
 pub(all) struct SimulationCounters {
-  mut proposals : Int
-  mut deliveries : Int
-  mut duplicates : Int
-  mut partitions : Int
-  mut heals : Int
-  mut closures : Int
-  mut closure_proposals : Int
-  mut restarts : Int
-  mut checkpoints : Int
-  mut compactions : Int
-  mut anti_entropy : Int
-  mut late_commands : Int
-  mut reissues : Int
-} derive(Eq, Debug, ToJson)
+  mut proposals : Int32
+  mut deliveries : Int32
+  mut duplicates : Int32
+  mut partitions : Int32
+  mut heals : Int32
+  mut closures : Int32
+  mut closure_proposals : Int32
+  mut restarts : Int32
+  mut checkpoints : Int32
+  mut compactions : Int32
+  mut anti_entropy : Int32
+  mut late_commands : Int32
+  mut reissues : Int32
+}
 
 ///|
+#derive(Eq, Debug, ToJson)
 pub(all) struct SimulationReport {
-  seed : Int
+  seed : Int32
   counters : SimulationCounters
   replica_ids : Array[String]
   state_hashes : Array[String]
-  next_ticks : Array[Int]
+  next_ticks : Array[Int32]
   head_decision_hashes : Array[String]
   domain_state_hashes : Array[String]
   converged : Bool
   protocol_errors : Array[String]
-} derive(Eq, Debug, ToJson)
+}
 
 ///|
 /// How ticks get closed.
@@ -44,32 +46,32 @@ pub(all) enum ClosureMode[C] {
   SingleAuthority(@prdt.ClosureAuthority[C])
   /// Every replica votes; `voters[i]` signs for replica i. Replicas listed in
   /// `equivocators` also sign a conflicting empty set whenever they propose.
-  Quorum(@prdt.QuorumFinalizer, Array[@prdt.Voter[C]], Array[Int])
+  Quorum(@prdt.QuorumFinalizer, Array[@prdt.Voter[C]], Array[Int32])
 }
 
 ///|
 pub(all) struct SimulationOptions {
-  seed : Int
-  steps : Int
-  replica_count : Int
+  seed : Int32
+  steps : Int32
+  replica_count : Int32
   /// How far ahead of the leading replica's next tick a proposal may target.
-  tick_horizon : Int
+  tick_horizon : Int32
   /// Materialized batches to keep when compacting; `None` disables compaction.
-  compaction_retain : Int?
+  compaction_retain : Int32?
   /// What replicas do with their own late commands.
   late_policy : LateCommandPolicy
 }
 
 ///|
 pub fn SimulationOptions::new(
-  seed~ : Int,
-  steps? : Int = 400,
-  replica_count? : Int = 3,
-  tick_horizon? : Int = 2,
-  compaction_retain? : Int,
-  late_policy? : LateCommandPolicy = RejectAsLate,
+  seed~ : Int32,
+  steps~ : Int32 = 400,
+  replica_count~ : Int32 = 3,
+  tick_horizon~ : Int32 = 2,
+  compaction_retain? : Int32,
+  late_policy~ : LateCommandPolicy = RejectAsLate,
 ) -> SimulationOptions {
-  { seed, steps, replica_count, tick_horizon, compaction_retain, late_policy }
+  { seed, steps, replica_count, tick_horizon, compaction_retain, late_policy, }
 }
 
 ///|
@@ -87,7 +89,7 @@ priv enum Action {
 }
 
 ///|
-let action_weights : Array[(Action, Int)] = [
+let action_weights : Array[(Action, Int32)] = [
   (Propose, 30),
   (Deliver, 40),
   (Duplicate, 6),
@@ -125,7 +127,7 @@ pub fn[
 ] run_simulation(
   protocol : @prdt.Protocol[S, C, E, R],
   mode : ClosureMode[C],
-  generate_command : (Rng, Int) -> C,
+  generate_command : (Rng, Int32) -> C,
   options : SimulationOptions,
 ) -> SimulationReport raise @prdt.ProtocolError {
   let rng = Rng::new(options.seed)

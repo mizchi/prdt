@@ -18,7 +18,7 @@ pub struct QuorumAgent[S, C, E, R] {
   mut votes : @prdt.VoteState
   mut base_votes : @prdt.BaseVoteState
   /// Highest `next_tick` this agent has signed a base vote for.
-  mut base_voted_through : Int
+  mut base_voted_through : Int32
   pending : Array[ClosureProposal]
   equivocate : Bool
 }
@@ -28,7 +28,7 @@ pub fn[S, C, E, R] QuorumAgent::new(
   replica : Replica[S, C, E, R],
   voter : @prdt.Voter[C],
   finalizer : @prdt.QuorumFinalizer,
-  equivocate? : Bool = false,
+  equivocate~ : Bool = false,
 ) -> QuorumAgent[S, C, E, R] {
   {
     replica,
@@ -59,7 +59,7 @@ pub fn[S, C, E, R] QuorumAgent::votes(
 ///|
 fn[S, C, E, R] QuorumAgent::has_voted(
   self : QuorumAgent[S, C, E, R],
-  tick : Int,
+  tick : Int32,
 ) -> Bool {
   self.votes.slot(tick, self.voter.public_key()) is Some(_)
 }
@@ -67,7 +67,7 @@ fn[S, C, E, R] QuorumAgent::has_voted(
 ///|
 fn[S, C, E, R] QuorumAgent::known_for(
   self : QuorumAgent[S, C, E, R],
-  tick : Int,
+  tick : Int32,
   ids : Array[String],
 ) -> Array[@prdt.Envelope[C]]? {
   let known = self.replica.object().state().proposals().for_tick(tick)
@@ -223,7 +223,7 @@ fn[S : ToJson, C, E, R] QuorumAgent::vote_bases(
 /// Install and gossip a base certificate once a majority signed this head.
 fn[S : ToJson, C : Eq + ToJson, E : ToJson, R : ToJson] QuorumAgent::try_certify_base(
   self : QuorumAgent[S, C, E, R],
-  next_tick : Int,
+  next_tick : Int32,
 ) -> Array[Gossip[S, C]] raise @prdt.ProtocolError {
   let state = self.replica.object().state()
   if next_tick < state.base().next_tick || next_tick > self.replica.next_tick() {

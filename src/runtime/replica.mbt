@@ -12,7 +12,7 @@ pub struct Replica[S, C, E, R] {
   /// Own late command id -> id of the re-issued command.
   mut moved : Map[String, String]
   /// Re-issued command id -> how many times its lineage has been moved.
-  mut move_depth : Map[String, Int]
+  mut move_depth : Map[String, Int32]
 }
 
 ///|
@@ -22,10 +22,11 @@ pub struct Replica[S, C, E, R] {
 /// replica does not know to be closed, at most `max_moves` times per
 /// lineage. Re-issuing is a runtime decision layered on top of the protocol;
 /// the original command stays `DecisionLate` forever.
+#derive(Eq, Debug)
 pub(all) enum LateCommandPolicy {
   RejectAsLate
-  MoveToNextTick(max_moves~ : Int)
-} derive(Eq, Debug)
+  MoveToNextTick(max_moves~ : Int32)
+}
 
 ///|
 fn[
@@ -37,7 +38,11 @@ fn[
   protocol : @prdt.Protocol[S, C, E, R],
   id : String,
   store : &CheckpointStore,
-) -> (@prdt.ReplicatedDomain[S, C, E, R], Map[String, String], Map[String, Int]) raise @prdt.ProtocolError {
+) -> (
+  @prdt.ReplicatedDomain[S, C, E, R],
+  Map[String, String],
+  Map[String, Int32],
+) raise @prdt.ProtocolError {
   match store.load() {
     Some(snapshot) => {
       guard snapshot is Object(fields) else {
@@ -48,7 +53,7 @@ fn[
         None => snapshot // a bare ReplicatedDomain snapshot
       }
       let moved : Map[String, String] = Map([])
-      let move_depth : Map[String, Int] = Map([])
+      let move_depth : Map[String, Int32] = Map([])
       match fields.get("moved") {
         Some(Array(entries)) =>
           for entry in entries {
@@ -82,7 +87,7 @@ pub fn[
   id : String,
   store : &CheckpointStore,
   authority? : @prdt.ClosureAuthority[C],
-  late_policy? : LateCommandPolicy = RejectAsLate,
+  late_policy~ : LateCommandPolicy = RejectAsLate,
 ) -> Replica[S, C, E, R] raise @prdt.ProtocolError {
   let (object, moved, move_depth) = load_object(protocol, id, store)
   {
@@ -125,7 +130,7 @@ pub fn[S, C, E, R] Replica::is_authority(self : Replica[S, C, E, R]) -> Bool {
 ///|
 pub fn[S : ToJson, C : Eq + ToJson, E : ToJson, R : ToJson] Replica::propose(
   self : Replica[S, C, E, R],
-  tick : Int,
+  tick : Int32,
   command : C,
 ) -> @prdt.Envelope[C] raise @prdt.ProtocolError {
   let proposal = self.object.propose(tick, command)
@@ -157,7 +162,7 @@ pub fn[S, C, E, R] Replica::moves(
 ///|
 /// Earliest tick at or after `next_tick` that this replica does not know to
 /// be closed.
-fn[S, C, E, R] Replica::earliest_open_tick(self : Replica[S, C, E, R]) -> Int {
+fn[S, C, E, R] Replica::earliest_open_tick(self : Replica[S, C, E, R]) -> Int32 {
   let closures = self.object.state().closures()
   let mut tick = self.next_tick()
   while closures.for_tick(tick) is Closed(_) {
@@ -242,7 +247,7 @@ pub fn[S, C, E, R] Replica::domain_state(self : Replica[S, C, E, R]) -> S {
 }
 
 ///|
-pub fn[S, C, E, R] Replica::next_tick(self : Replica[S, C, E, R]) -> Int {
+pub fn[S, C, E, R] Replica::next_tick(self : Replica[S, C, E, R]) -> Int32 {
   self.object.next_tick()
 }
 
@@ -261,9 +266,9 @@ pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] Replica::checkpoint(
     .moves()
     .map(fn(entry) {
       Json::array([
-        entry.0.to_json(),
-        entry.1.to_json(),
-        self.move_depth.get(entry.1).unwrap_or(0).to_json(),
+        @json.ToJson::to_json(entry.0),
+        @json.ToJson::to_json(entry.1),
+        @json.ToJson::to_json(self.move_depth.get(entry.1).unwrap_or(0)),
       ])
     })
   let snapshot : Json = {
@@ -368,7 +373,7 @@ pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Replica::receive_catchup(
 /// Fold finalized history into the base and persist the smaller snapshot.
 pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] Replica::compact(
   self : Replica[S, C, E, R],
-  retain_ticks~ : Int,
+  retain_ticks~ : Int32,
 ) -> Unit raise @prdt.ProtocolError {
   self.object.compact(retain_ticks~)
   let _ = self.checkpoint()

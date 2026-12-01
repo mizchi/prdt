@@ -4,6 +4,7 @@ package "mizchi/prdt_mmo/worker"
 import {
   "mizchi/prdt_mmo",
   "moonbitlang/core/debug",
+  "moonbitlang/core/json",
 }
 
 // Values
@@ -13,7 +14,7 @@ pub fn prdt_mmo_catchup(String, String, String, String) -> String
 
 pub fn prdt_mmo_close(String, String, String) -> String
 
-pub fn prdt_mmo_compact(String, String, String, Int) -> String
+pub fn prdt_mmo_compact(String, String, String, Int32) -> String
 
 pub fn prdt_mmo_decision(String, String, String) -> String
 
@@ -23,27 +24,28 @@ pub fn prdt_mmo_digest(String, String, String) -> String
 
 pub fn prdt_mmo_merge(String, String, String, String) -> String
 
-pub fn prdt_mmo_propose(String, String, String, Int, String) -> String
+pub fn prdt_mmo_propose(String, String, String, Int32, String) -> String
 
 pub fn prdt_mmo_world(String, String, String) -> String
 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) enum CommandOutcome {
   Pending
-  Accepted(tick~ : Int, event~ : @prdt_mmo.GameEvent)
-  Rejected(tick~ : Int, reason~ : @prdt_mmo.GameRejection)
-  RejectedLate(closed_tick~ : Int)
-} derive(Eq, ToJson, @debug.Debug)
+  Accepted(tick~ : Int32, event~ : @prdt_mmo.GameEvent)
+  Rejected(tick~ : Int32, reason~ : @prdt_mmo.GameRejection)
+  RejectedLate(closed_tick~ : Int32)
+}
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct DecisionView {
   commands : Map[String, CommandOutcome]
-  committed_ticks : Array[Int]
+  committed_ticks : Array[Int32]
   head_decision_hash : String
-} derive(Eq, ToJson, @debug.Debug)
+}
 
 // Type aliases
 
 // Traits
-

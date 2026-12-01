@@ -24,7 +24,7 @@ pub fn canonical_json(value : Json) -> Json {
 }
 
 ///|
-fn compare_code_units(left : String, right : String) -> Int {
+fn compare_code_units(left : String, right : String) -> Int32 {
   let shared = if left.length() < right.length() {
     left.length()
   } else {
@@ -60,8 +60,8 @@ pub struct Hashing {
 ///|
 /// Defaults to canonical JSON, which is what a deployment gets unless it
 /// deliberately chooses another encoding.
-pub fn Hashing::new(hasher : &Hasher, codec? : &Codec = json_codec) -> Hashing {
-  { hasher, codec }
+pub fn Hashing::new(hasher : &Hasher, codec~ : &Codec = json_codec) -> Hashing {
+  { hasher, codec, }
 }
 
 ///|

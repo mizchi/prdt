@@ -5,20 +5,21 @@
 /// `"<replica_id>:<local_sequence>"`, which is unique as long as replica ids
 /// are unique and each replica increments `local_sequence` monotonically and
 /// durably.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct Envelope[C] {
   id : String
-  tick : Int
+  tick : Int32
   submitted_by : String
-  local_sequence : Int
+  local_sequence : Int32
   command : C
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
-pub fn command_id(replica_id : String, local_sequence : Int) -> String {
+pub fn command_id(replica_id : String, local_sequence : Int32) -> String {
   replica_id + ":" + local_sequence.to_string()
 }
 
 ///|
-pub fn is_valid_tick(tick : Int) -> Bool {
+pub fn is_valid_tick(tick : Int32) -> Bool {
   tick >= 0
 }

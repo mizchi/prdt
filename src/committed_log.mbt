@@ -4,13 +4,14 @@
 /// Decision order is prefix order: `[] <= [t0] <= [t0, t1]`. Two logs that
 /// agree on a shared prefix but differ afterwards are not comparable and can
 /// never be joined.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct CommittedBatch[R] {
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_commands_hash : String
   result_hash : String
   result : R
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
 pub struct CommittedLog[R] {
@@ -19,11 +20,11 @@ pub struct CommittedLog[R] {
 
 ///|
 pub fn[R] CommittedLog::empty() -> CommittedLog[R] {
-  { batches: [] }
+  { batches: [], }
 }
 
 ///|
-pub fn[R] CommittedLog::length(self : CommittedLog[R]) -> Int {
+pub fn[R] CommittedLog::length(self : CommittedLog[R]) -> Int32 {
   self.batches.length()
 }
 

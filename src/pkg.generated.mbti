@@ -8,9 +8,9 @@ import {
 }
 
 // Values
-pub fn assemble_base_certificate(BaseVoteState, Int, QuorumRoster) -> BaseCertificate?
+pub fn assemble_base_certificate(BaseVoteState, Int32, QuorumRoster) -> BaseCertificate?
 
-pub fn assemble_quorum_certificate(VoteState, Int, QuorumRoster) -> ClosureCertificate?
+pub fn assemble_quorum_certificate(VoteState, Int32, QuorumRoster) -> ClosureCertificate?
 
 pub let base_message_domain : String
 
@@ -20,11 +20,11 @@ pub fn bytes_from_lower_hex(String) -> Bytes?
 
 pub fn bytes_to_lower_hex(Bytes) -> String
 
-pub fn canonical_json(Json) -> Json
+pub fn canonical_json(@json.Json) -> @json.Json
 
-pub fn[C] canonical_order((C) -> Int) -> CommandOrder[C]
+pub fn[C] canonical_order((C) -> Int32) -> CommandOrder[C]
 
-pub fn canonicalize(Json) -> String
+pub fn canonicalize(@json.Json) -> String
 
 pub fn certificate_shape_ok(Hashing, ClosureCertificate) -> Bool
 
@@ -34,25 +34,25 @@ pub let closure_message_domain : String
 
 pub fn[E : Eq, R : Eq] command_decision_less_or_equal(CommandDecision[E, R], CommandDecision[E, R]) -> Bool
 
-pub fn command_id(String, Int) -> String
+pub fn command_id(String, Int32) -> String
 
 pub fn[E : Eq, R : Eq] decision_less_or_equal(Decision[E, R], Decision[E, R]) -> Bool
 
 pub fn[T : @json.FromJson] decode_value(&Codec, BytesView) -> T raise CodecError
 
-pub fn[T : ToJson] encode_value(&Codec, T) -> Bytes
+pub fn[T : @json.ToJson] encode_value(&Codec, T) -> Bytes
 
 pub fn hash_command_ids(Hashing, Array[String]) -> String
 
-pub fn hash_json(Hashing, Json) -> String
+pub fn hash_json(Hashing, @json.Json) -> String
 
 pub fn hash_string(&Hasher, String) -> Digest
 
-pub fn[T : ToJson] hash_value(Hashing, T) -> String
+pub fn[T : @json.ToJson] hash_value(Hashing, T) -> String
 
 pub fn[R] is_prefix_of(CommittedLog[R], CommittedLog[R]) -> Bool
 
-pub fn is_valid_tick(Int) -> Bool
+pub fn is_valid_tick(Int32) -> Bool
 
 pub let json_codec : &Codec
 
@@ -68,183 +68,199 @@ pub fn merge_closure_decisions(ClosureDecision, ClosureDecision) -> ClosureDecis
 
 pub fn merge_voter_slots(VoterSlot, VoterSlot) -> VoterSlot
 
-pub fn[S : ToJson, C, E, R] resolve_batch(Int, S, Array[Envelope[C]], Domain[S, C, E, R], CommandOrder[C], Hashing) -> ResolvedBatch[S, C, E, R] raise BatchError
+pub fn[S : @json.ToJson, C, E, R] resolve_batch(Int32, S, Array[Envelope[C]], Domain[S, C, E, R], CommandOrder[C], Hashing) -> ResolvedBatch[S, C, E, R] raise BatchError
 
-pub let snapshot_version : Int
+pub let snapshot_version : Int32
 
 pub fn[C] sort_commands(Array[Envelope[C]], CommandOrder[C]) -> Array[Envelope[C]]
 
 // Errors
+#derive(Eq, @debug.Debug)
 pub(all) suberror BatchError {
-  BatchTickMismatch(Int, Int, String)
+  BatchTickMismatch(Int32, Int32, String)
   DuplicateCommandId(String)
-} derive(Eq, @debug.Debug)
+}
 
 pub(all) suberror CodecError {
   MalformedEncoding(String)
 }
 pub fn CodecError::message(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror ProtocolError {
   ConflictingProposal(String)
-  ConflictingClosure(Int)
-  PrefixConflict(Int)
-  InvalidCertificate(Int)
-  MalformedCertificate(Int, String)
-  ChainMismatch(Int)
-  OrderMismatch(Int)
+  ConflictingClosure(Int32)
+  PrefixConflict(Int32)
+  InvalidCertificate(Int32)
+  MalformedCertificate(Int32, String)
+  ChainMismatch(Int32)
+  OrderMismatch(Int32)
   InvalidTick(String)
   SnapshotMismatch(String)
-  ConflictingBase(Int)
-  UnauthenticatedBase(Int)
-} derive(Eq, @debug.Debug)
+  ConflictingBase(Int32)
+  UnauthenticatedBase(Int32)
+}
 pub fn ProtocolError::kind(Self) -> String
 
+#derive(Eq, @debug.Debug)
 pub(all) suberror QuorumConfigError {
-  ThresholdNotPositive(Int)
-  ThresholdExceedsRoster(Int, Int)
-  ThresholdNotMajority(Int, Int)
+  ThresholdNotPositive(Int32)
+  ThresholdExceedsRoster(Int32, Int32)
+  ThresholdNotMajority(Int32, Int32)
   DuplicateMember(String)
-} derive(Eq, @debug.Debug)
+}
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Attestation {
   signer : PublicKey
   signature : Signature
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Base[S] {
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state : S
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct BaseCertificate {
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state_hash : String
   attestations : Array[Attestation]
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
-pub fn BaseCertificate::payload_json(Self) -> Json
+}
+pub fn BaseCertificate::payload_json(Self) -> @json.Json
 pub fn BaseCertificate::same_base(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug, @json.ToJson)
 pub(all) struct BasePayload {
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state_hash : String
-} derive(Eq, ToJson, @debug.Debug)
+}
 pub fn BasePayload::digest(Self, Hashing) -> Digest
 pub fn BasePayload::of(BaseCertificate) -> Self
-pub fn BasePayload::statement(Self) -> Json
+pub fn BasePayload::statement(Self) -> @json.Json
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct BaseVote {
   voter : PublicKey
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state_hash : String
   signature : Signature
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 pub fn BaseVote::payload(Self) -> BasePayload
 
+#derive(Eq, @debug.Debug)
 pub(all) enum BaseVoteSlot {
   BaseVoted(BaseVote)
   BaseEquivocated
-} derive(Eq, @debug.Debug)
+}
 
 pub struct BaseVoteState {
-  by_tick : Map[Int, Map[String, BaseVoteSlot]]
+  by_tick : Map[Int32, Map[String, BaseVoteSlot]]
 }
 pub fn BaseVoteState::add(Self, BaseVote) -> Self
 pub fn BaseVoteState::empty() -> Self
-pub fn BaseVoteState::prune_below(Self, Int) -> Self
+pub fn BaseVoteState::prune_below(Self, Int32) -> Self
 
 pub struct BinaryCodec {
 }
 pub impl Codec for BinaryCodec
 
+#derive(@json.FromJson, @json.ToJson)
 pub(all) struct Catchup[S, C] {
   base : Base[S]
   certificate : BaseCertificate?
   delta : Delta[C]
-} derive(ToJson, @json.FromJson)
+}
 
 pub struct ClosureAuthority[C] {
   hashing : Hashing
   signer : &Signer
   order : CommandOrder[C]
 }
-pub fn[C] ClosureAuthority::certify_base(Self[C], Int, String, String) -> BaseCertificate
-pub fn[C] ClosureAuthority::close(Self[C], Int, String, Array[Envelope[C]]) -> ClosureCertificate raise BatchError
+pub fn[C] ClosureAuthority::certify_base(Self[C], Int32, String, String) -> BaseCertificate
+pub fn[C] ClosureAuthority::close(Self[C], Int32, String, Array[Envelope[C]]) -> ClosureCertificate raise BatchError
 pub fn[C] ClosureAuthority::new(Hashing, &Signer, CommandOrder[C]) -> Self[C]
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct ClosureCertificate {
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_command_ids : Array[String]
   ordered_commands_hash : String
   attestations : Array[Attestation]
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
-pub fn ClosureCertificate::payload_json(Self) -> Json
+}
+pub fn ClosureCertificate::payload_json(Self) -> @json.Json
 pub fn ClosureCertificate::same_decision(Self, Self) -> Bool
 
+#derive(Eq, @debug.Debug)
 pub(all) enum ClosureDecision {
   ClosurePending
   Closed(ClosureCertificate)
-} derive(Eq, @debug.Debug)
+}
 pub impl JoinSemilattice for ClosureDecision
 
 pub struct ClosureMap {
-  by_tick : Map[Int, ClosureDecision]
+  by_tick : Map[Int32, ClosureDecision]
 }
-pub fn ClosureMap::closed_ticks_from(Self, Int) -> Array[Int]
+pub fn ClosureMap::closed_ticks_from(Self, Int32) -> Array[Int32]
 pub fn ClosureMap::empty() -> Self
 pub fn ClosureMap::equals(Self, Self) -> Bool
-pub fn ClosureMap::for_tick(Self, Int) -> ClosureDecision
+pub fn ClosureMap::for_tick(Self, Int32) -> ClosureDecision
 pub fn ClosureMap::from_certificates(Array[ClosureCertificate]) -> Self raise ProtocolError
 pub fn ClosureMap::list(Self) -> Array[ClosureCertificate]
 pub fn ClosureMap::merge(Self, Self) -> Self raise ProtocolError
-pub fn ClosureMap::prune_below(Self, Int) -> Self
+pub fn ClosureMap::prune_below(Self, Int32) -> Self
 pub impl JoinSemilattice for ClosureMap
 
+#derive(Eq, @debug.Debug)
 pub(all) struct ClosurePayload {
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_commands_hash : String
-} derive(Eq, @debug.Debug)
+}
 pub fn ClosurePayload::digest(Self, Hashing) -> Digest
 pub fn ClosurePayload::of(ClosureCertificate) -> Self
-pub fn ClosurePayload::statement(Self) -> Json
+pub fn ClosurePayload::statement(Self) -> @json.Json
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct ClosureVote {
   voter : PublicKey
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_command_ids : Array[String]
   ordered_commands_hash : String
   signature : Signature
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 pub fn ClosureVote::payload(Self) -> ClosurePayload
 
+#derive(Eq, @debug.Debug)
 pub(all) enum CommandDecision[E, R] {
   DecisionPending
-  DecisionAccepted(Int, E)
-  DecisionRejected(Int, R)
-  DecisionLate(Int)
-} derive(Eq, @debug.Debug)
+  DecisionAccepted(Int32, E)
+  DecisionRejected(Int32, R)
+  DecisionLate(Int32)
+}
 pub fn[E, R] CommandDecision::kind(Self[E, R]) -> @contracts.DecisionKind
 
 pub struct CommandOrder[C] {
-  compare : (Envelope[C], Envelope[C]) -> Int
+  compare : (Envelope[C], Envelope[C]) -> Int32
 }
-pub fn[C] CommandOrder::new((Envelope[C], Envelope[C]) -> Int) -> Self[C]
+pub fn[C] CommandOrder::new((Envelope[C], Envelope[C]) -> Int32) -> Self[C]
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct CommittedBatch[R] {
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_commands_hash : String
   result_hash : String
   result : R
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
 pub struct CommittedLog[R] {
   batches : Array[CommittedBatch[R]]
@@ -255,31 +271,33 @@ pub fn[R] CommittedLog::empty() -> Self[R]
 pub fn[R] CommittedLog::equals(Self[R], Self[R]) -> Bool
 pub fn[R] CommittedLog::head_decision_hash(Self[R], String) -> String
 pub fn[R] CommittedLog::last(Self[R]) -> CommittedBatch[R]?
-pub fn[R] CommittedLog::length(Self[R]) -> Int
+pub fn[R] CommittedLog::length(Self[R]) -> Int32
 pub fn[R] CommittedLog::merge(Self[R], Self[R]) -> Self[R] raise ProtocolError
 pub fn[R] CommittedLog::result_hashes(Self[R]) -> Array[String]
 pub impl[R] JoinSemilattice for CommittedLog[R]
 
 pub struct Decision[E, R] {
   commands : Map[String, CommandDecision[E, R]]
-  committed_ticks : Array[Int]
+  committed_ticks : Array[Int32]
   head_decision_hash : String
 }
 pub fn[E, R] Decision::command_ids(Self[E, R]) -> Array[String]
-pub fn[E, R] Decision::committed_ticks(Self[E, R]) -> Array[Int]
+pub fn[E, R] Decision::committed_ticks(Self[E, R]) -> Array[Int32]
 pub fn[E, R] Decision::head_decision_hash(Self[E, R]) -> String
 pub fn[E, R] Decision::of(Self[E, R], String) -> CommandDecision[E, R]
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Delta[C] {
   proposals : Array[Envelope[C]]
   closures : Array[ClosureCertificate]
   base_certificates : Array[BaseCertificate]
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 pub fn[C] Delta::empty() -> Self[C]
 
-pub(all) struct Digest(String) derive(Compare, Eq, Hash, @debug.Debug)
-pub impl ToJson for Digest
+#derive(Compare, Eq, Hash, @debug.Debug)
+pub(all) struct Digest(String)
 pub impl @json.FromJson for Digest
+pub impl @json.ToJson for Digest
 
 pub(all) struct Domain[S, C, E, R] {
   initial_state : () -> S
@@ -287,13 +305,14 @@ pub(all) struct Domain[S, C, E, R] {
   apply : (S, E) -> S
 }
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Envelope[C] {
   id : String
-  tick : Int
+  tick : Int32
   submitted_by : String
-  local_sequence : Int
+  local_sequence : Int32
   command : C
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
 pub struct Hashing {
   hasher : &Hasher
@@ -301,10 +320,10 @@ pub struct Hashing {
 }
 pub fn Hashing::codec(Self) -> &Codec
 pub fn[T : @json.FromJson] Hashing::decode(Self, BytesView) -> T raise CodecError
-pub fn[T : ToJson] Hashing::encode(Self, T) -> Bytes
+pub fn[T : @json.ToJson] Hashing::encode(Self, T) -> Bytes
 pub fn Hashing::hash_bytes(Self, Bytes) -> Digest
-pub fn Hashing::hash_json(Self, Json) -> String
-pub fn[T : ToJson] Hashing::hash_value(Self, T) -> String
+pub fn Hashing::hash_json(Self, @json.Json) -> String
+pub fn[T : @json.ToJson] Hashing::hash_value(Self, T) -> String
 pub fn Hashing::hasher(Self) -> &Hasher
 pub fn Hashing::new(&Hasher, codec? : &Codec) -> Self
 
@@ -319,33 +338,35 @@ pub fn KeyedVerifier::new() -> Self
 pub fn KeyedVerifier::register(Self, PublicKey, &Verifier) -> Unit
 pub impl Verifier for KeyedVerifier
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct KnowledgeDigest {
-  base_next_tick : Int
-  next_tick : Int
+  base_next_tick : Int32
+  next_tick : Int32
   known_ids : Array[String]
-  closed_ticks : Array[Int]
-  certified_ticks : Array[Int]
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+  closed_ticks : Array[Int32]
+  certified_ticks : Array[Int32]
+}
 
+#derive(Eq, @debug.Debug)
 pub(all) struct Proposal[C] {
   envelope : Envelope[C]
   delta : Delta[C]
-} derive(Eq, @debug.Debug)
+}
 
 pub struct ProposalState[C] {
-  by_tick : Map[Int, Map[String, Envelope[C]]]
+  by_tick : Map[Int32, Map[String, Envelope[C]]]
 }
 pub fn[C : Eq] ProposalState::add(Self[C], Envelope[C]) -> Self[C] raise ProtocolError
-pub fn[C] ProposalState::count(Self[C]) -> Int
+pub fn[C] ProposalState::count(Self[C]) -> Int32
 pub fn[C] ProposalState::empty() -> Self[C]
 pub fn[C : Eq] ProposalState::equals(Self[C], Self[C]) -> Bool
-pub fn[C] ProposalState::for_tick(Self[C], Int) -> Map[String, Envelope[C]]
-pub fn[C] ProposalState::ids_from(Self[C], Int) -> Array[String]
+pub fn[C] ProposalState::for_tick(Self[C], Int32) -> Map[String, Envelope[C]]
+pub fn[C] ProposalState::ids_from(Self[C], Int32) -> Array[String]
 pub fn[C] ProposalState::list(Self[C]) -> Array[Envelope[C]]
 pub fn[C : Eq] ProposalState::merge(Self[C], Self[C]) -> Self[C] raise ProtocolError
-pub fn[C] ProposalState::prune_below(Self[C], Int) -> Self[C]
+pub fn[C] ProposalState::prune_below(Self[C], Int32) -> Self[C]
 pub fn[C] ProposalState::singleton(Envelope[C]) -> Self[C]
-pub fn[C] ProposalState::ticks(Self[C]) -> Array[Int]
+pub fn[C] ProposalState::ticks(Self[C]) -> Array[Int32]
 pub impl[C : Eq] JoinSemilattice for ProposalState[C]
 
 pub struct Protocol[S, C, E, R] {
@@ -353,14 +374,14 @@ pub struct Protocol[S, C, E, R] {
   order : CommandOrder[C]
   finalizer : &Finalizer
   hashing : Hashing
-  genesis_tick : Int
+  genesis_tick : Int32
   genesis_hash : String
 }
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::apply_catchup(Self[S, C, E, R], State[S, C, E, R], Catchup[S, C]) -> State[S, C, E, R] raise ProtocolError
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::apply_delta(Self[S, C, E, R], State[S, C, E, R], Delta[C]) -> State[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] Protocol::apply_catchup(Self[S, C, E, R], State[S, C, E, R], Catchup[S, C]) -> State[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] Protocol::apply_delta(Self[S, C, E, R], State[S, C, E, R], Delta[C]) -> State[S, C, E, R] raise ProtocolError
 pub fn[S, C, E, R] Protocol::catchup_since(Self[S, C, E, R], State[S, C, E, R], KnowledgeDigest) -> Catchup[S, C]
 pub fn[S, C, E, R] Protocol::codec(Self[S, C, E, R]) -> &Codec
-pub fn[S, C, E, R] Protocol::compact(Self[S, C, E, R], State[S, C, E, R], retain_ticks~ : Int) -> State[S, C, E, R] raise ProtocolError
+pub fn[S, C, E, R] Protocol::compact(Self[S, C, E, R], State[S, C, E, R], retain_ticks~ : Int32) -> State[S, C, E, R] raise ProtocolError
 pub fn[S, C, E, R] Protocol::decision(Self[S, C, E, R], State[S, C, E, R]) -> Decision[E, R]
 pub fn[S, C, E, R, T : @json.FromJson] Protocol::decode(Self[S, C, E, R], BytesView, String) -> T raise ProtocolError
 pub fn[S, C, E, R] Protocol::delta_of(Self[S, C, E, R], State[S, C, E, R]) -> Delta[C]
@@ -368,29 +389,30 @@ pub fn[S, C, E, R] Protocol::delta_since(Self[S, C, E, R], State[S, C, E, R], Kn
 pub fn[S, C, E, R] Protocol::digest(Self[S, C, E, R], State[S, C, E, R]) -> KnowledgeDigest
 pub fn[S, C, E, R] Protocol::domain(Self[S, C, E, R]) -> Domain[S, C, E, R]
 pub fn[S, C, E, R] Protocol::domain_state(Self[S, C, E, R], State[S, C, E, R]) -> S
-pub fn[S, C, E, R, T : ToJson] Protocol::encode(Self[S, C, E, R], T) -> Bytes
+pub fn[S, C, E, R, T : @json.ToJson] Protocol::encode(Self[S, C, E, R], T) -> Bytes
 pub fn[S, C, E, R] Protocol::genesis_hash(Self[S, C, E, R]) -> String
-pub fn[S, C, E, R] Protocol::genesis_tick(Self[S, C, E, R]) -> Int
+pub fn[S, C, E, R] Protocol::genesis_tick(Self[S, C, E, R]) -> Int32
 pub fn[S, C, E, R] Protocol::hasher(Self[S, C, E, R]) -> &Hasher
 pub fn[S, C, E, R] Protocol::hashing(Self[S, C, E, R]) -> Hashing
 pub fn[S, C, E, R] Protocol::initial(Self[S, C, E, R]) -> State[S, C, E, R]
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::join(Self[S, C, E, R], State[S, C, E, R], State[S, C, E, R]) -> State[S, C, E, R] raise ProtocolError
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::lattice_law_violations(Self[S, C, E, R], State[S, C, E, R], State[S, C, E, R], State[S, C, E, R]) -> Array[String] raise ProtocolError
-pub fn[S : ToJson, C, E, R] Protocol::new(Domain[S, C, E, R], CommandOrder[C], &Finalizer, Hashing, genesis_tick? : Int) -> Self[S, C, E, R]
-pub fn[S, C, E, R] Protocol::next_tick(Self[S, C, E, R], State[S, C, E, R]) -> Int
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] Protocol::join(Self[S, C, E, R], State[S, C, E, R], State[S, C, E, R]) -> State[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] Protocol::lattice_law_violations(Self[S, C, E, R], State[S, C, E, R], State[S, C, E, R], State[S, C, E, R]) -> Array[String] raise ProtocolError
+pub fn[S : @json.ToJson, C, E, R] Protocol::new(Domain[S, C, E, R], CommandOrder[C], &Finalizer, Hashing, genesis_tick? : Int32) -> Self[S, C, E, R]
+pub fn[S, C, E, R] Protocol::next_tick(Self[S, C, E, R], State[S, C, E, R]) -> Int32
 pub fn[S, C, E, R] Protocol::order(Self[S, C, E, R]) -> CommandOrder[C]
-pub fn[S : ToJson + @json.FromJson, C : Eq + @json.FromJson, E : ToJson + @json.FromJson, R : ToJson + @json.FromJson] Protocol::restore(Self[S, C, E, R], Json) -> State[S, C, E, R] raise ProtocolError
-pub fn[S : ToJson + @json.FromJson, C : Eq + @json.FromJson, E : ToJson + @json.FromJson, R : ToJson + @json.FromJson] Protocol::restore_bytes(Self[S, C, E, R], BytesView) -> State[S, C, E, R] raise ProtocolError
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] Protocol::restore_snapshot(Self[S, C, E, R], Snapshot[S, C, E, R]) -> State[S, C, E, R] raise ProtocolError
-pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] Protocol::snapshot(Self[S, C, E, R], State[S, C, E, R]) -> Json
-pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] Protocol::snapshot_bytes(Self[S, C, E, R], State[S, C, E, R]) -> Bytes
+pub fn[S : @json.ToJson + @json.FromJson, C : Eq + @json.FromJson, E : @json.ToJson + @json.FromJson, R : @json.ToJson + @json.FromJson] Protocol::restore(Self[S, C, E, R], @json.Json) -> State[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson + @json.FromJson, C : Eq + @json.FromJson, E : @json.ToJson + @json.FromJson, R : @json.ToJson + @json.FromJson] Protocol::restore_bytes(Self[S, C, E, R], BytesView) -> State[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] Protocol::restore_snapshot(Self[S, C, E, R], Snapshot[S, C, E, R]) -> State[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson, C : @json.ToJson, E : @json.ToJson, R : @json.ToJson] Protocol::snapshot(Self[S, C, E, R], State[S, C, E, R]) -> @json.Json
+pub fn[S : @json.ToJson, C : @json.ToJson, E : @json.ToJson, R : @json.ToJson] Protocol::snapshot_bytes(Self[S, C, E, R], State[S, C, E, R]) -> Bytes
 pub fn[S, C, E, R] Protocol::snapshot_of(Self[S, C, E, R], State[S, C, E, R]) -> Snapshot[S, C, E, R]
-pub fn[S, C : ToJson, E, R] Protocol::state_hash(Self[S, C, E, R], State[S, C, E, R]) -> String
+pub fn[S, C : @json.ToJson, E, R] Protocol::state_hash(Self[S, C, E, R], State[S, C, E, R]) -> String
 pub fn[S, C : Eq, E, R] Protocol::states_equal(Self[S, C, E, R], State[S, C, E, R], State[S, C, E, R]) -> Bool
 
-pub(all) struct PublicKey(String) derive(Eq, Hash, @debug.Debug)
-pub impl ToJson for PublicKey
+#derive(Eq, Hash, @debug.Debug)
+pub(all) struct PublicKey(String)
 pub impl @json.FromJson for PublicKey
+pub impl @json.ToJson for PublicKey
 
 pub struct QuorumFinalizer {
   hashing : Hashing
@@ -405,60 +427,63 @@ pub impl Finalizer for QuorumFinalizer
 
 pub struct QuorumRoster {
   members : Array[PublicKey]
-  threshold : Int
+  threshold : Int32
 }
 pub fn QuorumRoster::members(Self) -> Array[PublicKey]
-pub fn QuorumRoster::new(Array[PublicKey], Int) -> Self raise QuorumConfigError
-pub fn QuorumRoster::threshold(Self) -> Int
+pub fn QuorumRoster::new(Array[PublicKey], Int32) -> Self raise QuorumConfigError
+pub fn QuorumRoster::threshold(Self) -> Int32
 
 pub struct ReplicatedDomain[S, C, E, R] {
   protocol : Protocol[S, C, E, R]
   replica_id : String
   mut state : State[S, C, E, R]
-  mut next_local_sequence : Int
+  mut next_local_sequence : Int32
 }
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] ReplicatedDomain::apply_catchup(Self[S, C, E, R], Catchup[S, C]) -> Unit raise ProtocolError
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] ReplicatedDomain::apply_catchup(Self[S, C, E, R], Catchup[S, C]) -> Unit raise ProtocolError
 pub fn[S, C, E, R] ReplicatedDomain::catchup_since(Self[S, C, E, R], KnowledgeDigest) -> Catchup[S, C]
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] ReplicatedDomain::close_tick(Self[S, C, E, R], ClosureCertificate) -> Unit raise ProtocolError
-pub fn[S, C, E, R] ReplicatedDomain::compact(Self[S, C, E, R], retain_ticks~ : Int) -> Unit raise ProtocolError
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] ReplicatedDomain::close_tick(Self[S, C, E, R], ClosureCertificate) -> Unit raise ProtocolError
+pub fn[S, C, E, R] ReplicatedDomain::compact(Self[S, C, E, R], retain_ticks~ : Int32) -> Unit raise ProtocolError
 pub fn[S, C, E, R] ReplicatedDomain::decision(Self[S, C, E, R]) -> Decision[E, R]
 pub fn[S, C, E, R] ReplicatedDomain::delta(Self[S, C, E, R]) -> Delta[C]
 pub fn[S, C, E, R] ReplicatedDomain::delta_since(Self[S, C, E, R], KnowledgeDigest) -> Delta[C]
 pub fn[S, C, E, R] ReplicatedDomain::digest(Self[S, C, E, R]) -> KnowledgeDigest
 pub fn[S, C, E, R] ReplicatedDomain::domain_state(Self[S, C, E, R]) -> S
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] ReplicatedDomain::merge(Self[S, C, E, R], Delta[C]) -> Unit raise ProtocolError
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] ReplicatedDomain::merge(Self[S, C, E, R], Delta[C]) -> Unit raise ProtocolError
 pub fn[S, C, E, R] ReplicatedDomain::new(Protocol[S, C, E, R], String) -> Self[S, C, E, R]
-pub fn[S, C, E, R] ReplicatedDomain::next_local_sequence(Self[S, C, E, R]) -> Int
-pub fn[S, C, E, R] ReplicatedDomain::next_tick(Self[S, C, E, R]) -> Int
-pub fn[S : ToJson, C : Eq, E : ToJson, R : ToJson] ReplicatedDomain::propose(Self[S, C, E, R], Int, C) -> Proposal[C] raise ProtocolError
+pub fn[S, C, E, R] ReplicatedDomain::next_local_sequence(Self[S, C, E, R]) -> Int32
+pub fn[S, C, E, R] ReplicatedDomain::next_tick(Self[S, C, E, R]) -> Int32
+pub fn[S : @json.ToJson, C : Eq, E : @json.ToJson, R : @json.ToJson] ReplicatedDomain::propose(Self[S, C, E, R], Int32, C) -> Proposal[C] raise ProtocolError
 pub fn[S, C, E, R] ReplicatedDomain::protocol(Self[S, C, E, R]) -> Protocol[S, C, E, R]
 pub fn[S, C, E, R] ReplicatedDomain::replica_id(Self[S, C, E, R]) -> String
-pub fn[S : ToJson + @json.FromJson, C : Eq + @json.FromJson, E : ToJson + @json.FromJson, R : ToJson + @json.FromJson] ReplicatedDomain::restore(Protocol[S, C, E, R], Json) -> Self[S, C, E, R] raise ProtocolError
-pub fn[S : ToJson + @json.FromJson, C : Eq + @json.FromJson, E : ToJson + @json.FromJson, R : ToJson + @json.FromJson] ReplicatedDomain::restore_bytes(Protocol[S, C, E, R], BytesView) -> Self[S, C, E, R] raise ProtocolError
-pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] ReplicatedDomain::snapshot(Self[S, C, E, R]) -> Json
-pub fn[S : ToJson, C : ToJson, E : ToJson, R : ToJson] ReplicatedDomain::snapshot_bytes(Self[S, C, E, R]) -> Bytes
+pub fn[S : @json.ToJson + @json.FromJson, C : Eq + @json.FromJson, E : @json.ToJson + @json.FromJson, R : @json.ToJson + @json.FromJson] ReplicatedDomain::restore(Protocol[S, C, E, R], @json.Json) -> Self[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson + @json.FromJson, C : Eq + @json.FromJson, E : @json.ToJson + @json.FromJson, R : @json.ToJson + @json.FromJson] ReplicatedDomain::restore_bytes(Protocol[S, C, E, R], BytesView) -> Self[S, C, E, R] raise ProtocolError
+pub fn[S : @json.ToJson, C : @json.ToJson, E : @json.ToJson, R : @json.ToJson] ReplicatedDomain::snapshot(Self[S, C, E, R]) -> @json.Json
+pub fn[S : @json.ToJson, C : @json.ToJson, E : @json.ToJson, R : @json.ToJson] ReplicatedDomain::snapshot_bytes(Self[S, C, E, R]) -> Bytes
 pub fn[S, C, E, R] ReplicatedDomain::state(Self[S, C, E, R]) -> State[S, C, E, R]
-pub fn[S, C : ToJson, E, R] ReplicatedDomain::state_hash(Self[S, C, E, R]) -> String
+pub fn[S, C : @json.ToJson, E, R] ReplicatedDomain::state_hash(Self[S, C, E, R]) -> String
 
+#derive(@json.FromJson, @json.ToJson)
 pub(all) struct ReplicatedSnapshot[S, C, E, R] {
   state : Snapshot[S, C, E, R]
   replica_id : String
-  next_local_sequence : Int
-} derive(ToJson, @json.FromJson)
+  next_local_sequence : Int32
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct ResolvedBatch[S, C, E, R] {
-  tick : Int
+  tick : Int32
   previous_state_hash : String
   ordered_command_hash : String
   results : Array[ResolvedCommand[C, E, R]]
   resulting_state : S
   resulting_state_hash : String
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct ResolvedCommand[C, E, R] {
   envelope : Envelope[C]
   verdict : Verdict[E, R]
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
 pub struct Sha256Hasher {
 }
@@ -470,12 +495,16 @@ pub struct SharedSecretAuthenticator {
   public_key : PublicKey
 }
 pub fn SharedSecretAuthenticator::new(String, String) -> Self
+pub fn SharedSecretAuthenticator::public_key(Self) -> PublicKey
+pub fn SharedSecretAuthenticator::sign(Self, Digest) -> Signature
+pub fn SharedSecretAuthenticator::verify(Self, PublicKey, Digest, Signature) -> Bool
 pub impl Signer for SharedSecretAuthenticator
 pub impl Verifier for SharedSecretAuthenticator
 
-pub(all) struct Signature(String) derive(Eq, @debug.Debug)
-pub impl ToJson for Signature
+#derive(Eq, @debug.Debug)
+pub(all) struct Signature(String)
 pub impl @json.FromJson for Signature
+pub impl @json.ToJson for Signature
 
 pub struct SingleAuthorityFinalizer {
   hashing : Hashing
@@ -485,21 +514,22 @@ pub struct SingleAuthorityFinalizer {
 pub fn SingleAuthorityFinalizer::new(Hashing, &Verifier, PublicKey) -> Self
 pub impl Finalizer for SingleAuthorityFinalizer
 
+#derive(@json.FromJson, @json.ToJson)
 pub(all) struct Snapshot[S, C, E, R] {
-  version : Int
-  genesis_tick : Int
+  version : Int32
+  genesis_tick : Int32
   base : Base[S]
   base_certificate : BaseCertificate?
   certified_bases : Array[BaseCertificate]
   proposals : Array[Envelope[C]]
   closures : Array[ClosureCertificate]
   committed : Array[CommittedBatch[ResolvedBatch[S, C, E, R]]]
-} derive(ToJson, @json.FromJson)
+}
 
 pub struct State[S, C, E, R] {
   base : Base[S]
   base_certificate : BaseCertificate?
-  certified_bases : Map[Int, BaseCertificate]
+  certified_bases : Map[Int32, BaseCertificate]
   proposals : ProposalState[C]
   closures : ClosureMap
   committed : CommittedLog[ResolvedBatch[S, C, E, R]]
@@ -511,25 +541,27 @@ pub fn[S, C, E, R] State::closures(Self[S, C, E, R]) -> ClosureMap
 pub fn[S, C, E, R] State::committed(Self[S, C, E, R]) -> CommittedLog[ResolvedBatch[S, C, E, R]]
 pub fn[S, C, E, R] State::proposals(Self[S, C, E, R]) -> ProposalState[C]
 
+#derive(Eq, @debug.Debug)
 pub(all) enum Validation[E, R] {
   Accept(E)
   Reject(R)
-} derive(Eq, @debug.Debug)
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum Verdict[E, R] {
   Accepted(event~ : E)
   Rejected(reason~ : R)
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
 pub struct VoteState {
-  by_tick : Map[Int, Map[String, VoterSlot]]
+  by_tick : Map[Int32, Map[String, VoterSlot]]
 }
 pub fn VoteState::add(Self, ClosureVote) -> Self
 pub fn VoteState::empty() -> Self
 pub fn VoteState::equals(Self, Self) -> Bool
 pub fn VoteState::merge(Self, Self) -> Self
-pub fn VoteState::slot(Self, Int, PublicKey) -> VoterSlot?
-pub fn VoteState::tally(Self, Int, Array[PublicKey]) -> VoteTally
+pub fn VoteState::slot(Self, Int32, PublicKey) -> VoterSlot?
+pub fn VoteState::tally(Self, Int32, Array[PublicKey]) -> VoteTally
 pub impl JoinSemilattice for VoteState
 
 pub(all) struct VoteTally {
@@ -544,13 +576,14 @@ pub struct Voter[C] {
 }
 pub fn[C] Voter::new(Hashing, &Signer, CommandOrder[C]) -> Self[C]
 pub fn[C] Voter::public_key(Self[C]) -> PublicKey
-pub fn[C] Voter::vote(Self[C], Int, String, Array[Envelope[C]]) -> ClosureVote
-pub fn[C] Voter::vote_base(Self[C], Int, String, String) -> BaseVote
+pub fn[C] Voter::vote(Self[C], Int32, String, Array[Envelope[C]]) -> ClosureVote
+pub fn[C] Voter::vote_base(Self[C], Int32, String, String) -> BaseVote
 
+#derive(Eq, @debug.Debug)
 pub(all) enum VoterSlot {
   Voted(ClosureVote)
   Equivocated(Array[ClosureVote])
-} derive(Eq, @debug.Debug)
+}
 pub impl JoinSemilattice for VoterSlot
 
 // Type aliases
@@ -558,8 +591,8 @@ pub impl JoinSemilattice for VoterSlot
 // Traits
 pub(open) trait Codec {
   fn name(Self) -> String
-  fn encode(Self, Json) -> Bytes
-  fn decode(Self, BytesView) -> Json raise CodecError
+  fn encode(Self, @json.Json) -> Bytes
+  fn decode(Self, BytesView) -> @json.Json raise CodecError
 }
 
 pub(open) trait Finalizer {
@@ -584,4 +617,3 @@ pub(open) trait Signer {
 pub(open) trait Verifier {
   fn verify(Self, PublicKey, Digest, Signature) -> Bool
 }
-

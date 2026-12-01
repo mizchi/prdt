@@ -16,13 +16,13 @@ pub fn game_domain(World) -> @prdt.Domain[World, GameCommand, GameEvent, GameRej
 
 pub fn game_order() -> @prdt.CommandOrder[GameCommand]
 
-pub fn game_protocol(&@prdt.Finalizer, @prdt.Hashing, initial_world? : World, genesis_tick? : Int) -> @prdt.Protocol[World, GameCommand, GameEvent, GameRejection]
+pub fn game_protocol(&@prdt.Finalizer, @prdt.Hashing, initial_world? : World, genesis_tick? : Int32) -> @prdt.Protocol[World, GameCommand, GameEvent, GameRejection]
 
 pub fn lethal_hit() -> GameCommand
 
 pub fn lethal_race_world() -> World
 
-pub fn phase_of(GameCommand) -> Int
+pub fn phase_of(GameCommand) -> Int32
 
 pub let player_a : String
 
@@ -31,36 +31,41 @@ pub fn validate_game_command(World, GameCommand) -> @prdt.Validation[GameEvent, 
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum GameCommand {
-  Damage(source~ : String, target~ : String, amount~ : Int)
-  UseSkill(actor~ : String, skill~ : String, mp_cost~ : Int)
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+  Damage(source~ : String, target~ : String, amount~ : Int32)
+  UseSkill(actor~ : String, skill~ : String, mp_cost~ : Int32)
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum GameEvent {
-  DamageApplied(source~ : String, target~ : String, amount~ : Int)
-  SkillActivated(actor~ : String, skill~ : String, mp_cost~ : Int)
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+  DamageApplied(source~ : String, target~ : String, amount~ : Int32)
+  SkillActivated(actor~ : String, skill~ : String, mp_cost~ : Int32)
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) enum GameRejection {
   ActorNotFound
   ActorDead
   InsufficientMP
   TargetNotFound
   InvalidAmount
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+}
 
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
 pub(all) struct Player {
-  hp : Int
-  max_hp : Int
-  mp : Int
-} derive(Eq, ToJson, @debug.Debug, @json.FromJson)
+  hp : Int32
+  max_hp : Int32
+  mp : Int32
+}
 
+#derive(@json.FromJson, @json.ToJson)
 pub struct World {
   players : Map[String, Player]
-} derive(ToJson, @json.FromJson)
-pub fn World::hp(Self, String) -> Int?
+}
+pub fn World::hp(Self, String) -> Int32?
 pub fn World::is_alive(Self, String) -> Bool
-pub fn World::mp(Self, String) -> Int?
+pub fn World::mp(Self, String) -> Int32?
 pub fn World::new(Array[(String, Player)]) -> Self
 pub fn World::player(Self, String) -> Player?
 pub fn World::player_ids(Self) -> Array[String]
@@ -76,4 +81,3 @@ pub type GameProtocol = @prdt.Protocol[World, GameCommand, GameEvent, GameReject
 pub type GameState = @prdt.State[World, GameCommand, GameEvent, GameRejection]
 
 // Traits
-

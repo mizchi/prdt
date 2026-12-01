@@ -4,29 +4,31 @@
 /// `resolve_batch` is deterministic in the *set* of commands: the input is
 /// copied and sorted by the canonical order before validation, so any
 /// permutation of the same commands produces the same result.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct ResolvedBatch[S, C, E, R] {
-  tick : Int
+  tick : Int32
   previous_state_hash : String
   ordered_command_hash : String
   results : Array[ResolvedCommand[C, E, R]]
   resulting_state : S
   resulting_state_hash : String
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
+#derive(Eq, Debug)
 pub(all) suberror BatchError {
-  BatchTickMismatch(Int, Int, String)
+  BatchTickMismatch(Int32, Int32, String)
   DuplicateCommandId(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn hash_command_ids(hashing : Hashing, ids : Array[String]) -> String {
-  hashing.hash_json(Json::array(ids.map(fn(id) { id.to_json() })))
+  hashing.hash_json(Json::array(ids.map(fn(id) { @json.ToJson::to_json(id) })))
 }
 
 ///|
 pub fn[S : ToJson, C, E, R] resolve_batch(
-  tick : Int,
+  tick : Int32,
   previous_state : S,
   commands : Array[Envelope[C]],
   domain : Domain[S, C, E, R],
@@ -52,9 +54,9 @@ pub fn[S : ToJson, C, E, R] resolve_batch(
     match (domain.validate)(state, envelope.command) {
       Accept(event) => {
         state = (domain.apply)(state, event)
-        results.push({ envelope, verdict: Accepted(event~) })
+        results.push({ envelope, verdict: Accepted(event~), })
       }
-      Reject(reason) => results.push({ envelope, verdict: Rejected(reason~) })
+      Reject(reason) => results.push({ envelope, verdict: Rejected(reason~), })
     }
   }
   {

@@ -1,11 +1,11 @@
 ///|
 fn alive_world() -> World {
-  World::new([("a", { hp: 10, max_hp: 10, mp: 50 })])
+  World::new([("a", { hp: 10, max_hp: 10, mp: 50, })])
 }
 
 ///|
 fn dead_world() -> World {
-  World::new([("a", { hp: 0, max_hp: 10, mp: 50 })])
+  World::new([("a", { hp: 0, max_hp: 10, mp: 50, })])
 }
 
 ///|
@@ -88,27 +88,27 @@ test "damage clamps HP at zero and does not mutate the input world" {
 ///|
 test "world, command, event, and rejection json round-trip" {
   let world = World::new([
-    ("b", { hp: 1, max_hp: 2, mp: 3 }),
-    ("a", { hp: 4, max_hp: 5, mp: 6 }),
+    ("b", { hp: 1, max_hp: 2, mp: 3, }),
+    ("a", { hp: 4, max_hp: 5, mp: 6, }),
   ])
-  let decoded : World = @json.from_json(world.to_json())
+  let decoded : World = @json.from_json(@json.ToJson::to_json(world))
   assert_eq(decoded, world)
   // Players encode as an object; canonical JSON sorts the ids for hashing.
   assert_eq(
-    @prdt.canonicalize(world.to_json()),
+    @prdt.canonicalize(@json.ToJson::to_json(world)),
     "{\"players\":{\"a\":{\"hp\":4,\"max_hp\":5,\"mp\":6},\"b\":{\"hp\":1,\"max_hp\":2,\"mp\":3}}}",
   )
-  let command : GameCommand = @json.from_json(fireball().to_json())
+  let command : GameCommand = @json.from_json(@json.ToJson::to_json(fireball()))
   assert_eq(command, fireball())
   let expected_event = GameEvent::DamageApplied(
     source="m",
     target="a",
     amount=1,
   )
-  let event : GameEvent = @json.from_json(expected_event.to_json())
+  let event : GameEvent = @json.from_json(@json.ToJson::to_json(expected_event))
   assert_eq(event, expected_event)
   let rejection : GameRejection = @json.from_json(
-    GameRejection::ActorDead.to_json(),
+    @json.ToJson::to_json(GameRejection::ActorDead),
   )
   assert_eq(rejection, GameRejection::ActorDead)
 }

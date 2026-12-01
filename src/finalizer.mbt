@@ -11,11 +11,12 @@ pub(open) trait Finalizer {
 
 ///|
 /// The part of a certificate that a signer commits to.
+#derive(Eq, Debug)
 pub(all) struct ClosurePayload {
-  tick : Int
+  tick : Int32
   parent_decision_hash : String
   ordered_commands_hash : String
-} derive(Eq, Debug)
+}
 
 ///|
 pub let closure_message_domain : String = "prdt/closure/v1"
@@ -35,10 +36,10 @@ pub fn ClosurePayload::of(certificate : ClosureCertificate) -> ClosurePayload {
 /// signature.
 pub fn ClosurePayload::statement(self : ClosurePayload) -> Json {
   {
-    "domain": closure_message_domain.to_json(),
-    "tick": self.tick.to_json(),
-    "parent_decision_hash": self.parent_decision_hash.to_json(),
-    "ordered_commands_hash": self.ordered_commands_hash.to_json(),
+    "domain": @json.ToJson::to_json(closure_message_domain),
+    "tick": @json.ToJson::to_json(self.tick),
+    "parent_decision_hash": @json.ToJson::to_json(self.parent_decision_hash),
+    "ordered_commands_hash": @json.ToJson::to_json(self.ordered_commands_hash),
   }
 }
 

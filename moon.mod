@@ -21,5 +21,5 @@ description = "Replicated domain objects: pure domain state machines composed wi
 source = "src"
 
 import {
-  "mizchi/experimental_crypto@0.0.2",
+  "gmlewis/sha256@0.18.3",
 }

@@ -11,19 +11,19 @@
 ///
 /// Instances are treated as immutable: every operation returns a fresh value.
 pub struct ProposalState[C] {
-  by_tick : Map[Int, Map[String, Envelope[C]]]
+  by_tick : Map[Int32, Map[String, Envelope[C]]]
 }
 
 ///|
 pub fn[C] ProposalState::empty() -> ProposalState[C] {
-  { by_tick: {} }
+  { by_tick: {}, }
 }
 
 ///|
 pub fn[C] ProposalState::singleton(envelope : Envelope[C]) -> ProposalState[C] {
   let inner : Map[String, Envelope[C]] = Map([])
   inner[envelope.id] = envelope
-  let by_tick : Map[Int, Map[String, Envelope[C]]] = Map([])
+  let by_tick : Map[Int32, Map[String, Envelope[C]]] = Map([])
   by_tick[envelope.tick] = inner
   { by_tick, }
 }
@@ -42,7 +42,7 @@ pub fn[C : Eq] ProposalState::merge(
   self : ProposalState[C],
   other : ProposalState[C],
 ) -> ProposalState[C] raise ProtocolError {
-  let by_tick : Map[Int, Map[String, Envelope[C]]] = Map([])
+  let by_tick : Map[Int32, Map[String, Envelope[C]]] = Map([])
   for tick, envelopes in self.by_tick {
     by_tick[tick] = copy_tick(envelopes)
   }
@@ -80,7 +80,7 @@ pub fn[C : Eq] ProposalState::add(
 /// Envelopes known for one tick, keyed by id (a fresh map).
 pub fn[C] ProposalState::for_tick(
   self : ProposalState[C],
-  tick : Int,
+  tick : Int32,
 ) -> Map[String, Envelope[C]] {
   match self.by_tick.get(tick) {
     Some(envelopes) => copy_tick(envelopes)
@@ -89,7 +89,7 @@ pub fn[C] ProposalState::for_tick(
 }
 
 ///|
-pub fn[C] ProposalState::ticks(self : ProposalState[C]) -> Array[Int] {
+pub fn[C] ProposalState::ticks(self : ProposalState[C]) -> Array[Int32] {
   let ticks = self.by_tick.keys().to_array()
   ticks.sort()
   ticks
@@ -111,7 +111,7 @@ pub fn[C] ProposalState::list(self : ProposalState[C]) -> Array[Envelope[C]] {
 }
 
 ///|
-pub fn[C] ProposalState::count(self : ProposalState[C]) -> Int {
+pub fn[C] ProposalState::count(self : ProposalState[C]) -> Int32 {
   let mut count = 0
   for _, envelopes in self.by_tick {
     count += envelopes.length()
@@ -156,9 +156,9 @@ pub impl[C : Eq] JoinSemilattice for ProposalState[C] with fn equivalent(a, b) {
 /// Drop every tick below `tick` (compaction / GC of finalized history).
 pub fn[C] ProposalState::prune_below(
   self : ProposalState[C],
-  tick : Int,
+  tick : Int32,
 ) -> ProposalState[C] {
-  let by_tick : Map[Int, Map[String, Envelope[C]]] = Map([])
+  let by_tick : Map[Int32, Map[String, Envelope[C]]] = Map([])
   for known_tick, envelopes in self.by_tick {
     if known_tick >= tick {
       by_tick[known_tick] = copy_tick(envelopes)
@@ -171,7 +171,7 @@ pub fn[C] ProposalState::prune_below(
 /// Ids known for ticks at or above `tick`, sorted.
 pub fn[C] ProposalState::ids_from(
   self : ProposalState[C],
-  tick : Int,
+  tick : Int32,
 ) -> Array[String] {
   let ids = []
   for known_tick, envelopes in self.by_tick {

@@ -1,6 +1,6 @@
 ///|
 /// A tiny counter domain: `Add(n)` is accepted while the total stays <= 10.
-fn counter_domain() -> Domain[Int, Int, Int, String] {
+fn counter_domain() -> Domain[Int32, Int32, Int32, String] {
   {
     initial_state: fn() { 0 },
     validate: fn(total, amount) {
@@ -15,7 +15,11 @@ fn counter_domain() -> Domain[Int, Int, Int, String] {
 }
 
 ///|
-fn counter_env(replica : String, seq : Int, amount : Int) -> Envelope[Int] {
+fn counter_env(
+  replica : String,
+  seq : Int32,
+  amount : Int32,
+) -> Envelope[Int32] {
   {
     id: command_id(replica, seq),
     tick: 0,
@@ -28,7 +32,7 @@ fn counter_env(replica : String, seq : Int, amount : Int) -> Envelope[Int] {
 ///|
 test "resolve_batch validates each command against the state before it" {
   let hashing = Hashing::new(Sha256Hasher::new())
-  let order = canonical_order(fn(_amount : Int) { 0 })
+  let order = canonical_order(fn(_amount : Int32) { 0 })
   let a = counter_env("a", 0, 6)
   let b = counter_env("b", 0, 6)
   let batch = resolve_batch(0, 0, [b, a], counter_domain(), order, hashing)
@@ -42,7 +46,7 @@ test "resolve_batch validates each command against the state before it" {
 
 ///|
 test "resolve_batch rejects foreign ticks and duplicate ids" {
-  let foreign : Envelope[Int] = { ..counter_env("a", 0, 1), tick: 1 }
+  let foreign : Envelope[Int32] = { ..counter_env("a", 0, 1), tick: 1, }
   assert_eq(batch_error([foreign]), Some(BatchTickMismatch(0, 1, "a:0")))
   assert_eq(
     batch_error([counter_env("a", 0, 1), counter_env("a", 0, 1)]),
@@ -51,9 +55,9 @@ test "resolve_batch rejects foreign ticks and duplicate ids" {
 }
 
 ///|
-fn batch_error(commands : Array[Envelope[Int]]) -> BatchError? {
+fn batch_error(commands : Array[Envelope[Int32]]) -> BatchError? {
   let hashing = Hashing::new(Sha256Hasher::new())
-  let order = canonical_order(fn(_amount : Int) { 0 })
+  let order = canonical_order(fn(_amount : Int32) { 0 })
   try {
     let _ = resolve_batch(0, 0, commands, counter_domain(), order, hashing)
     None

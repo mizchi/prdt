@@ -49,7 +49,7 @@ pub fn apply_game_event(world : World, event : GameEvent) -> World {
     SkillActivated(actor~, mp_cost~, ..) =>
       match world.players.get(actor) {
         Some(player) =>
-          world.with_player(actor, { ..player, mp: player.mp - mp_cost })
+          world.with_player(actor, { ..player, mp: player.mp - mp_cost, })
         None => world
       }
   }

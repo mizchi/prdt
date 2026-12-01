@@ -12,7 +12,7 @@ let parity_codecs : Array[(String, &@prdt.Codec)] = [
 /// independently of how anything was encoded.
 fn lethal_race_outcome(
   codec : &@prdt.Codec,
-) -> (Array[String], Int?, @prdt.Delta[GameCommand], GameObject) raise Error {
+) -> (Array[String], Int32?, @prdt.Delta[GameCommand], GameObject) raise Error {
   let s = setup(codec~)
   let x = @prdt.ReplicatedDomain::new(s.protocol, "X")
   let y = @prdt.ReplicatedDomain::new(s.protocol, "Y")
@@ -36,7 +36,7 @@ fn lethal_race_outcome(
 ///|
 test "the codec changes the bytes, never the decisions" {
   let mut expected_verdicts : Array[String]? = None
-  let mut expected_hp : Int?? = None
+  let mut expected_hp : Int32?? = None
   for entry in parity_codecs {
     let (verdicts, hp, _, _) = lethal_race_outcome(entry.1)
     match expected_verdicts {
@@ -103,7 +103,7 @@ test "the binary encoding is materially smaller than json" {
   )
   let binary_snapshot = replica.snapshot_bytes()
   assert_true(binary_snapshot.length() < json_snapshot.length())
-  let json_delta = @prdt.json_codec.encode(delta.to_json())
-  let binary_delta = @prdt.binary_codec.encode(delta.to_json())
+  let json_delta = @prdt.json_codec.encode(@json.ToJson::to_json(delta))
+  let binary_delta = @prdt.binary_codec.encode(@json.ToJson::to_json(delta))
   assert_true(binary_delta.length() < json_delta.length())
 }

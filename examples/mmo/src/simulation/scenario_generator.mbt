@@ -24,7 +24,7 @@ pub struct Scenario {
 pub fn random_world(rng : @runtime.Rng) -> @mmo.World {
   @mmo.World::new(
     scenario_players.map(fn(id) {
-      (id, { hp: rng.int(41), max_hp: 40, mp: rng.int(101) })
+      (id, { hp: rng.int(41), max_hp: 40, mp: rng.int(101), })
     }),
   )
 }
@@ -49,7 +49,7 @@ pub fn random_scenario_command(rng : @runtime.Rng) -> @mmo.GameCommand {
 
 ///|
 pub fn generate_scenario(
-  seed : Int,
+  seed : Int32,
   codec? : &@prdt.Codec,
 ) -> Scenario raise Error {
   let rng = @runtime.Rng::new(seed)
@@ -116,7 +116,7 @@ pub fn generate_scenario(
   for delta in deltas {
     full = protocol.apply_delta(full, delta)
   }
-  { protocol, authority, world, envelopes, certificates, deltas, full }
+  { protocol, authority, world, envelopes, certificates, deltas, full, }
 }
 
 ///|

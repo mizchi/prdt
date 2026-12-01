@@ -8,8 +8,8 @@
 /// `2 * threshold > size` is the safety condition of the quorum finalizer:
 /// any two quorums intersect, so at most one payload per tick can close.
 pub fn quorum_threshold_valid(
-  size : Int,
-  threshold : Int,
+  size : Int32,
+  threshold : Int32,
 ) -> Bool where {
   proof_ensure: result => quorum_threshold_valid_post(size, threshold, result),
 } {
@@ -21,9 +21,9 @@ pub fn quorum_threshold_valid(
 ///|
 /// Number of oldest batches compaction folds into the base.
 pub fn compaction_drop(
-  length : Int,
-  retain : Int,
-) -> Int where {
+  length : Int32,
+  retain : Int32,
+) -> Int32 where {
   proof_require: length >= 0,
   proof_require: retain >= 0,
   proof_ensure: result => compaction_drop_post(length, retain, result),
@@ -36,12 +36,13 @@ pub fn compaction_drop(
 ///|
 /// Abstract shape of a command decision, used to state the decision order
 /// without the generic payloads.
+#derive(Eq, Debug)
 pub(all) enum DecisionKind {
   KindPending
   KindAccepted
   KindRejected
   KindLate
-} derive(Eq, Debug)
+}
 
 ///|
 /// Decision order: Pending is the bottom; every final kind is only <= itself.
@@ -77,11 +78,12 @@ pub fn decision_kind_less_or_equal(
 
 ///|
 /// Abstract shape of a `(tick, voter)` vote slot.
+#derive(Eq, Debug)
 pub(all) enum VoteSlotKind {
   KindNoVote
   KindVoted
   KindEquivocated
-} derive(Eq, Debug)
+}
 
 ///|
 /// Slot join, abstracted over payload equality of two `Voted` slots.

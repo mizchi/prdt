@@ -6,19 +6,21 @@
 /// base handed over in a `Catchup` must be certified: signed by the closure
 /// authority, or by a quorum of the roster. Certificate identity is the
 /// payload; attestations are proof.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct BaseCertificate {
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state_hash : String
   attestations : Array[Attestation]
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
+#derive(Eq, Debug, ToJson)
 pub(all) struct BasePayload {
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state_hash : String
-} derive(Eq, Debug, ToJson)
+}
 
 ///|
 pub let base_message_domain : String = "prdt/base/v1"
@@ -36,10 +38,10 @@ pub fn BasePayload::of(certificate : BaseCertificate) -> BasePayload {
 /// Domain-separated statement that base signatures cover.
 pub fn BasePayload::statement(self : BasePayload) -> Json {
   {
-    "domain": base_message_domain.to_json(),
-    "next_tick": self.next_tick.to_json(),
-    "decision_hash": self.decision_hash.to_json(),
-    "state_hash": self.state_hash.to_json(),
+    "domain": @json.ToJson::to_json(base_message_domain),
+    "next_tick": @json.ToJson::to_json(self.next_tick),
+    "decision_hash": @json.ToJson::to_json(self.decision_hash),
+    "state_hash": @json.ToJson::to_json(self.state_hash),
   }
 }
 
@@ -60,19 +62,20 @@ pub fn BaseCertificate::same_base(
 
 ///|
 pub fn BaseCertificate::payload_json(self : BaseCertificate) -> Json {
-  BasePayload::of(self).to_json()
+  @json.ToJson::to_json(BasePayload::of(self))
 }
 
 ///|
 /// A roster member's signed statement that its committed head at
 /// `next_tick - 1` has this decision hash and domain state hash.
+#derive(Eq, Debug, ToJson, FromJson)
 pub(all) struct BaseVote {
   voter : PublicKey
-  next_tick : Int
+  next_tick : Int32
   decision_hash : String
   state_hash : String
   signature : Signature
-} derive(Eq, Debug, ToJson, FromJson)
+}
 
 ///|
 pub fn BaseVote::payload(self : BaseVote) -> BasePayload {
@@ -87,10 +90,11 @@ pub fn BaseVote::payload(self : BaseVote) -> BasePayload {
 /// Per `(next_tick, voter)` slot lattice for base votes, mirroring closure
 /// votes: a voter that signs two different bases for one tick equivocates
 /// and never counts.
+#derive(Eq, Debug)
 pub(all) enum BaseVoteSlot {
   BaseVoted(BaseVote)
   BaseEquivocated
-} derive(Eq, Debug)
+}
 
 ///|
 pub fn merge_base_vote_slots(
@@ -110,12 +114,12 @@ pub fn merge_base_vote_slots(
 
 ///|
 pub struct BaseVoteState {
-  by_tick : Map[Int, Map[String, BaseVoteSlot]]
+  by_tick : Map[Int32, Map[String, BaseVoteSlot]]
 }
 
 ///|
 pub fn BaseVoteState::empty() -> BaseVoteState {
-  { by_tick: Map([]) }
+  { by_tick: Map([]), }
 }
 
 ///|
@@ -123,7 +127,7 @@ pub fn BaseVoteState::add(
   self : BaseVoteState,
   vote : BaseVote,
 ) -> BaseVoteState {
-  let by_tick : Map[Int, Map[String, BaseVoteSlot]] = Map([])
+  let by_tick : Map[Int32, Map[String, BaseVoteSlot]] = Map([])
   for tick, slots in self.by_tick {
     let copy : Map[String, BaseVoteSlot] = Map([])
     for voter, slot in slots {
@@ -150,9 +154,9 @@ pub fn BaseVoteState::add(
 /// Drop ticks below `tick`.
 pub fn BaseVoteState::prune_below(
   self : BaseVoteState,
-  tick : Int,
+  tick : Int32,
 ) -> BaseVoteState {
-  let by_tick : Map[Int, Map[String, BaseVoteSlot]] = Map([])
+  let by_tick : Map[Int32, Map[String, BaseVoteSlot]] = Map([])
   for known_tick, slots in self.by_tick {
     if known_tick >= tick {
       by_tick[known_tick] = slots
@@ -166,7 +170,7 @@ pub fn BaseVoteState::prune_below(
 /// same base payload; `None` otherwise.
 pub fn assemble_base_certificate(
   votes : BaseVoteState,
-  next_tick : Int,
+  next_tick : Int32,
   roster : QuorumRoster,
 ) -> BaseCertificate? {
   let slots = match votes.by_tick.get(next_tick) {
@@ -198,7 +202,7 @@ pub fn assemble_base_certificate(
     if list.length() >= roster.threshold {
       let sample = list[0]
       let attestations = list.map(fn(vote) {
-        { signer: vote.voter, signature: vote.signature }
+        { signer: vote.voter, signature: vote.signature, }
       })
       attestations.sort_by(fn(a, b) { a.signer.0.compare(b.signer.0) })
       return Some({

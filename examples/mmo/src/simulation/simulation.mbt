@@ -6,11 +6,11 @@ pub let players : Array[String] = ["player-a", "player-b", "player-c"]
 
 ///|
 pub fn simulation_world() -> @mmo.World {
-  @mmo.World::new(players.map(fn(id) { (id, { hp: 25, max_hp: 25, mp: 80 }) }))
+  @mmo.World::new(players.map(fn(id) { (id, { hp: 25, max_hp: 25, mp: 80, }) }))
 }
 
 ///|
-pub fn random_command(rng : @runtime.Rng, _tick : Int) -> @mmo.GameCommand {
+pub fn random_command(rng : @runtime.Rng, _tick : Int32) -> @mmo.GameCommand {
   if rng.chance(0.5) {
     @mmo.Damage(
       source=rng.pick(players),
@@ -28,11 +28,11 @@ pub fn random_command(rng : @runtime.Rng, _tick : Int) -> @mmo.GameCommand {
 
 ///|
 pub fn run_mmo_simulation(
-  seed~ : Int,
-  steps? : Int = 400,
-  replica_count? : Int = 3,
-  compaction_retain? : Int,
-  late_policy? : @runtime.LateCommandPolicy = RejectAsLate,
+  seed~ : Int32,
+  steps~ : Int32 = 400,
+  replica_count~ : Int32 = 3,
+  compaction_retain? : Int32,
+  late_policy~ : @runtime.LateCommandPolicy = RejectAsLate,
   codec? : &@prdt.Codec,
 ) -> @runtime.SimulationReport raise @prdt.ProtocolError {
   let hashing = @prdt.Hashing::new(@prdt.Sha256Hasher::new(), codec?)
@@ -69,11 +69,11 @@ pub fn run_mmo_simulation(
 ///|
 /// Every replica is a roster member; a majority closes each tick.
 pub fn run_mmo_quorum_simulation(
-  seed~ : Int,
-  steps? : Int = 400,
-  replica_count? : Int = 3,
-  equivocators? : Array[Int] = [],
-  compaction_retain? : Int,
+  seed~ : Int32,
+  steps~ : Int32 = 400,
+  replica_count~ : Int32 = 3,
+  equivocators~ : Array[Int32] = [],
+  compaction_retain? : Int32,
   codec? : &@prdt.Codec,
 ) -> @runtime.SimulationReport raise Error {
   let hashing = @prdt.Hashing::new(@prdt.Sha256Hasher::new(), codec?)

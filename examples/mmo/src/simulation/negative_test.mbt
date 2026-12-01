@@ -8,7 +8,7 @@
 /// and can never agree. The framework never evaluates `alive` at proposal time.
 fn speculative_world(
   state : @prdt.ProposalState[@mmo.GameCommand],
-  tick : Int,
+  tick : Int32,
 ) -> @mmo.World {
   let mut world = @mmo.lethal_race_world()
   let known = state.for_tick(tick).values().to_array()
@@ -37,8 +37,8 @@ fn alive_guard(
 ///|
 fn env(
   replica : String,
-  seq : Int,
-  tick : Int,
+  seq : Int32,
+  tick : Int32,
   command : @mmo.GameCommand,
 ) -> @prdt.Envelope[@mmo.GameCommand] {
   {
@@ -116,9 +116,9 @@ test "negative: the framework evaluates alive only inside the finalized batch, s
   let skill = env("X", 0, 0, @mmo.fireball())
   let damage = env("Y", 0, 0, @mmo.lethal_hit())
   let a = @prdt.ReplicatedDomain::new(s.protocol, "A")
-  a.merge({ proposals: [skill], closures: [], base_certificates: [] })
+  a.merge({ proposals: [skill], closures: [], base_certificates: [], })
   assert_eq(a.decision().of("X:0"), @prdt.DecisionPending) // not Accepted "because alive"
-  a.merge({ proposals: [damage], closures: [], base_certificates: [] })
+  a.merge({ proposals: [damage], closures: [], base_certificates: [], })
   let certificate = close_next(a, s.authority)
   let b = @prdt.ReplicatedDomain::new(s.protocol, "B")
   b.merge({
@@ -173,10 +173,10 @@ test "negative: premature acceptance moves Accepted -> Rejected when late damage
   let skill = env("X", 0, 0, @mmo.fireball())
   let damage = env("Y", 0, 0, @mmo.lethal_hit())
   let x = @prdt.ReplicatedDomain::new(s.protocol, "X")
-  x.merge({ proposals: [skill], closures: [], base_certificates: [] })
+  x.merge({ proposals: [skill], closures: [], base_certificates: [], })
   let before = eager_decision(s.protocol, x.state().proposals())
   assert_true(before.get("X:0").unwrap() is @prdt.DecisionAccepted(_, _))
-  x.merge({ proposals: [damage], closures: [], base_certificates: [] })
+  x.merge({ proposals: [damage], closures: [], base_certificates: [], })
   let after = eager_decision(s.protocol, x.state().proposals())
   assert_true(after.get("X:0").unwrap() is @prdt.DecisionRejected(_, _))
   assert_false(
@@ -193,10 +193,10 @@ test "negative contrast: the framework keeps the skill Pending until closure, so
   let skill = env("X", 0, 0, @mmo.fireball())
   let damage = env("Y", 0, 0, @mmo.lethal_hit())
   let x = @prdt.ReplicatedDomain::new(s.protocol, "X")
-  x.merge({ proposals: [skill], closures: [], base_certificates: [] })
+  x.merge({ proposals: [skill], closures: [], base_certificates: [], })
   let d0 = x.decision()
   assert_eq(d0.of("X:0"), @prdt.DecisionPending)
-  x.merge({ proposals: [damage], closures: [], base_certificates: [] })
+  x.merge({ proposals: [damage], closures: [], base_certificates: [], })
   let d1 = x.decision()
   assert_true(@prdt.decision_less_or_equal(d0, d1))
   let _ = close_next(x, s.authority)
