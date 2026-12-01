@@ -1,6 +1,6 @@
 name = "mizchi/prdt_mmo"
 
-version = "0.1.0"
+version = "0.1.1"
 
 license = "Apache-2.0"
 
@@ -9,5 +9,5 @@ description = "MMO sample for mizchi/prdt: lethal-race domain, simulations, and 
 source = "src"
 
 import {
-  "mizchi/prdt@0.1.0",
+  "mizchi/prdt@0.1.1",
 }
